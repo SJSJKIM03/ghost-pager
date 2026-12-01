@@ -4,7 +4,6 @@
   "prompt": "file://./prompts/pager-builder.md",
   "tools": ["read", "write", "shell"],
   "resources": [
-    "file://.kiro/specs/ghost-pager/requirements.md",
     "file://.kiro/specs/ghost-pager/design.md"
   ],
   "permissions": {
