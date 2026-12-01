@@ -395,7 +395,7 @@ All request bodies are JSON; the server enforces a maximum body size of 1 KB and
 |---|---|---|---|---|---|
 | `POST` | `/api/pagers` | — | `{ vanity?: string }` | `{ pagerNumber: string; token: string }` | 201, 400 (bad vanity format), 409 (vanity taken), 429 (IP rate limit → 1.12), 500 |
 | `DELETE` | `/api/pagers/me` | ✓ | — | — | 204, 401, 404 (pager not found) |
-| `POST` | `/api/pages` | ✓ | `{ to: string; payload: string; attachCallback?: boolean }` | `{ id: number }` | 201, 400 (validation), 401, 404 (recipient unknown → 2.7), 429 (token or IP rate limit → 2.11, 2.12), 500 |
+| `POST` | `/api/pages` | ✓ | `{ to: string; payload: string; attachCallback?: boolean }` | `{ id: number }` | 201, 202 (Ghost-line response), 400 (validation), 401, 404 (recipient unknown → 2.7), 429 (token or IP rate limit → 2.11, 2.12), 500 |
 | `GET` | `/api/inbox` | ✓ | — | `{ pages: Page[] }` newest-first | 200, 401 |
 | `GET` | `/healthz` | — | — | `{ ok: true }` | 200 |
 
@@ -408,6 +408,8 @@ All request bodies are JSON; the server enforces a maximum body size of 1 KB and
   sentAt:         number   // Unix ms
 }
 ```
+
+> **Number format in API and WebSocket payloads:** Every pager number field (`pagerNumber`, `callbackNumber`, `to`) carries the normalized 11-digit form (`012XXXXXXXX`). Only the UI layer calls `formatPagerNumber` to render `012-XXXX-XXXX` to the user.
 
 **POST /api/pagers** flow:
 1. Extract IP; check registration bucket for that IP. Deny with 429 + `Retry-After` if
@@ -425,9 +427,7 @@ All request bodies are JSON; the server enforces a maximum body size of 1 KB and
 3. `validateMessage(payload)` — 400 on failure (→ 8.5).
 4. Check per-token send bucket and per-IP send bucket; deny with 429 if either is
    exhausted (→ 2.11, 2.12).
-5. Look up recipient by pager number; 404 if not found (→ 2.7). **Note:** this is the
-   only place a 404 is returned for a missing pager number, not a separate lookup endpoint,
-   which keeps the API surface minimal while still giving the sender a clear error.
+5. If `to` normalises to `01219971031` (the Ghost line): skip recipient lookup and inbox storage, return 202, and call `handleGhostPage` asynchronously. The Ghost's welcome pages and replies are normal stored pages whose `callback_number` is `01219971031`, so the user can page the Ghost back. Otherwise: look up recipient by pager number; return 404 if not found (→ 2.7).
 6. Enforce 50-page inbox cap: if the recipient's page count is ≥ 50, delete the oldest
    page row before inserting the new one (→ 3.10).
 7. Insert the page row with `callback_number = sender.pager_number` if `attachCallback`
@@ -667,8 +667,7 @@ export function playTones(ctx: AudioContext, schedule: ToneDescriptor[]): void
 
 ### `app/lcd.ts`
 
-Renders the 7-segment display. Maintains a character map from `{0–9, *, #, space}` to
-CSS class names derived from DSEG7/DSEG14 font glyphs (→ 5.3). Exposes:
+`app/lcd.ts` renders the 7-segment display using the font stack `"DSEG7 Classic", "DSEG14 Classic", monospace` applied to the LCD element. DSEG7 handles digits 0–9; the browser falls back to DSEG14 for `*` (DSEG7 has no `*` glyph) and to the monospace fallback for `#` (neither DSEG font includes `#`). No per-glyph CSS class map is needed. Exposes:
 
 - `scrollMessage(el: HTMLElement, text: string): void` — animates the payload scrolling
   across the LCD element.
@@ -740,20 +739,21 @@ Implements the "Open a second pager" action (→ 6.1–6.4):
 
 ### Service Worker (`app/sw.ts`)
 
+**PWA icons:** The source is `app/public/icons/icon.svg` — an original pixel-ghost-on-pager design with no trademarks. `scripts/gen-icons.sh` uses ImageMagick to rasterize it once into `icon-192.png`, `icon-512.png`, `maskable-512.png`, and `apple-touch-icon.png` (180×180). The resulting PNGs are committed to the repository. No build-time icon generation runs in CI.
+
 Cache strategy:
-- **Cache-first** for app shell assets: `index.html`, all JS/CSS chunks, fonts
-  (`app/public/fonts/*.woff2`). Versioned by cache name derived from build hash. On
-  activate, delete old caches (→ 7.2).
-- **Network-first** for `/api/**` and `/ws` — these always require a live server.
-- **Offline fallback:** when a navigation request fails (no network), serve the cached
-  `index.html` with a banner injected via a `message` channel indicating offline mode
-  (→ 7.3).
+- **Cache-first** for same-origin GET navigations and static assets: `index.html`, all JS/CSS chunks, and fonts (`app/public/fonts/*.woff2`). Versioned by a cache name that includes a build hash. On activate, delete old caches (→ 7.2).
+- **The service worker never intercepts `/api/**` or `/ws`** — the inbox must never be served from cache. All API and WebSocket traffic goes directly to the network.
+- **Offline fallback:** when a navigation request fails (no network), serve the cached `index.html`; the client's offline-detection code then shows the "requires network" banner (→ 7.3).
+- The precache URL list is generated at build time by `scripts/gen-precache.ts` (a small script that reads Vite's manifest); no Workbox dependency.
 
 ---
 
 ## Security
 
 ### Content-Security-Policy
+
+The CSP header value is computed per request so `connect-src` names the actual host:
 
 ```
 Content-Security-Policy:
@@ -762,14 +762,17 @@ Content-Security-Policy:
   style-src 'self';
   font-src 'self';
   img-src 'self' data:;
-  connect-src 'self' ws: wss:;
+  connect-src 'self' ws://<host> wss://<host>;
   manifest-src 'self';
   worker-src 'self';
-  frame-ancestors 'none'
+  frame-ancestors 'none';
+  base-uri 'none';
+  form-action 'none'
 ```
 
-`worker-src 'self'` is required for the service worker. `img-src data:` allows the PWA
-manifest icon to be inlined if needed. No `unsafe-inline` or `unsafe-eval` (→ 8.1, 8.2).
+`<host>` is replaced at runtime with the value of the request's `Host` header
+(e.g. `ws://localhost:8080 wss://localhost:8080`). No blanket `ws:` or `wss:` wildcard.
+No `unsafe-inline` or `unsafe-eval` (→ 8.1, 8.2).
 
 ### Additional Security Headers
 
@@ -777,7 +780,7 @@ manifest icon to be inlined if needed. No `unsafe-inline` or `unsafe-eval` (→ 
 X-Content-Type-Options: nosniff
 X-Frame-Options: DENY
 Referrer-Policy: no-referrer
-Permissions-Policy: interest-cohort=()
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 ```
 
 All headers are set via a Fastify `onSend` hook applied globally.
@@ -903,15 +906,20 @@ fast-check strategy: `fc.string()` unrestricted.
 
 ---
 
-### Property 7: Token bucket never allows more than capacity events over a window
+### Property 7: Token-bucket rate invariants
 
-*For any* bucket with capacity `C` and refill window `W`, sending `C + 1` consume calls
-over elapsed time `< W` results in exactly one denial (the `(C+1)`-th call returns
-`allowed: false`).
+*For any* bucket with capacity `C` and refill window `W` ms, and any non-decreasing
+sequence of request timestamps, the following all hold:
+
+- For any window `[a, b]` within the timestamp sequence, the number of allowed requests
+  with timestamps in `[a, b]` is at most `C + (b - a) * C / W`.
+- With zero elapsed time (`b - a = 0`), at most `C` requests are allowed consecutively.
+- `retryAfterMs > 0` exactly when a request is denied (`allowed === false`).
+- A request submitted at time `t + retryAfterMs` after a denial at time `t` is allowed.
 
 **Validates: Requirements 2.11, 2.12, 8.7**
 
-fast-check strategy: `fc.integer({ min: 1, max: 100 })` for capacity; `fc.integer({ min: 1000, max: 600000 })` for refillMs; simulate the call sequence with monotonically increasing synthetic timestamps spaced within `< refillMs / capacity`.
+fast-check strategy: `fc.integer({ min: 1, max: 20 })` for capacity; `fc.integer({ min: 1000, max: 600_000 })` for refillMs; `fc.array(fc.nat(), { minLength: 1, maxLength: 50 }).map(arr => arr.sort((a, b) => a - b))` for sorted timestamp arrays; drive `consume` for each timestamp and verify all four sub-properties.
 
 ---
 
@@ -1007,6 +1015,23 @@ map, `validateCodebook` throws an `Error`.
 
 fast-check strategy: construct a valid codebook then add an entry whose `sources` array
 contains a randomly generated id not present in `sources`.
+
+---
+
+## Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `8080` | TCP port the Fastify server listens on |
+| `DB_PATH` | `./ghost.db` | SQLite file path; `":memory:"` is valid (used in tests) |
+| `RATE_REG_IP_PER_HOUR` | `10` | Max registrations per IP per hour |
+| `RATE_SEND_TOKEN_PER_10M` | `20` | Max pages sent per token per 10 minutes |
+| `RATE_SEND_IP_PER_10M` | `60` | Max pages sent per IP per 10 minutes |
+| `RATE_GHOST_TOKEN_PER_HOUR` | `10` | Max ghost replies per token per hour |
+| `GHOST_WELCOME_DELAY_MS` | `2000-3000` | Random range (ms) for welcome-page delay |
+| `GHOST_REPLY_DELAY_MS` | `3000-6000` | Random range (ms) for ghost-reply delay |
+
+Tests shorten `GHOST_WELCOME_DELAY_MS` and `GHOST_REPLY_DELAY_MS` to small values (e.g. `0-10`) to avoid slow test runs.
 
 ---
 

@@ -59,3 +59,37 @@ credits: 38 codes from 16 sources (Encyclopedia of Korean Culture, national news
 broadcasters), written to `shared/codebook/codebook.json` with `docs/LORE_SOURCES.md`.
 Codes found only on blogs or forums were left out. Kiro's `lore-keeper` agent audits it
 later (see below).
+
+## 2026-12-01 18:55 — run 003 · spec: requirements · `--mode spec --model auto` · 2.75 credits
+
+Record: [docs/kiro-runs/003-spec-requirements.md](kiro-runs/003-spec-requirements.md).
+
+- **Prompt:** start a Requirements-First feature spec; write only `requirements.md`, no
+  clarifying questions (headless), with the product decisions listed; tag criteria [PBT] /
+  [E2E]; listed the properties I expected.
+- **Kiro:** spec mode delegated the writing to its built-in
+  `feature-requirements-first-workflow` sub-agent and checked the result with its
+  "Validate Spec Format" tool. Output: 8 requirements, 82 numbered EARS criteria, a glossary,
+  out-of-scope list and 10 open questions. Its two `mkdir` shell calls were denied (shell not
+  trusted); it created the folder by writing the files instead.
+- **Hand:** none (review went back to Kiro as a prompt).
+
+## 2026-12-01 18:59 — run 004 · spec: review round + design · resumed session · `auto` · 7.07 credits
+
+Record: [docs/kiro-runs/004-spec-design.md](kiro-runs/004-spec-design.md).
+
+- **Prompt (my review of requirements):** 14 changes, e.g. a third tag [INT] for server
+  integration tests; the beep must come from a pure tone-schedule function because E2E cannot
+  hear audio; explicit decoder soundness/completeness/non-overlap properties; returning-user
+  token reuse; the ghost welcome exactly once per pager; anonymous pages store no sender
+  identity at all; **the privacy note Kiro wrote was false** ("nothing stored beyond 7 days",
+  while pagers live 30 days) — corrected; a "Destroy this pager" control; env-configurable
+  rate limits for tests; a new accessibility requirement; answers to all 10 open questions.
+  Then: write `design.md`.
+- **Kiro:** applied all 14 (requirements now 9 sections) and wrote a 1,069-line design:
+  architecture diagram, module layout, SQLite schema, REST + WebSocket protocol with close
+  codes, injectable clocks for the ghost scheduler and sweeper, client modules, CSP, error
+  table and **15 correctness properties** with fast-check generator strategies.
+- **Hand:** none. Design review comments went into the next prompt.
+- **Cost note:** the most expensive step so far — a resumed session re-reads its whole
+  history; next spec step starts a fresh session that reads the files instead.
