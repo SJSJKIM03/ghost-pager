@@ -1,142 +1,166 @@
 /**
- * Database layer for Ghost Pager 8282.
- * Uses Node's built-in node:sqlite DatabaseSync.
+ * SQLite storage with Node's built-in node:sqlite (design: SQLite Schema; requirements 1.9, 3.9–3.11).
+ * All SQL lives here; routes and the WebSocket handler use the PagerStore methods.
  */
-
-import type { FastifyInstance } from 'fastify'
+import fs from 'node:fs'
+import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const DB_PATH = process.env.DB_PATH ?? './ghost.db'
+export const PAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+export const PAGER_IDLE_MS = 30 * 24 * 60 * 60 * 1000
+export const INBOX_CAP = 50
 
-/**
- * Opens a SQLite database and applies the schema.
- * For file databases: enables foreign_keys and uses WAL mode.
- * For in-memory databases (:memory:): uses default settings.
- * Returns the opened DatabaseSync instance.
- */
-export function openDb(path: string = DB_PATH): DatabaseSync {
-  const db = new DatabaseSync(path)
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS pagers (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  pager_number TEXT    NOT NULL UNIQUE,
+  token_hash   TEXT    NOT NULL UNIQUE,
+  created_at   INTEGER NOT NULL,
+  last_seen    INTEGER NOT NULL,
+  welcome_sent INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_pagers_last_seen ON pagers (last_seen);
 
-  // Enable foreign key support
-  db.pragma('foreign_keys = ON')
+CREATE TABLE IF NOT EXISTS pages (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  pager_id        INTEGER NOT NULL REFERENCES pagers(id) ON DELETE CASCADE,
+  payload         TEXT    NOT NULL,
+  callback_number TEXT,
+  sent_at         INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pages_pager_id_sent_at ON pages (pager_id, sent_at DESC);
+CREATE INDEX IF NOT EXISTS idx_pages_sent_at          ON pages (sent_at);
+`
+// pager_number and token_hash are UNIQUE, which already gives them indexes.
 
-  // Use WAL mode for file databases (not needed for :memory:)
-  if (path !== ':memory:') {
-    db.pragma('journal_mode = WAL')
+export interface PagerRow {
+  id: number
+  pagerNumber: string
+  createdAt: number
+  lastSeen: number
+  welcomeSent: boolean
+}
+
+export interface PageRow {
+  id: number
+  payload: string
+  callbackNumber: string | null
+  sentAt: number
+}
+
+export function openDb(dbPath: string): DatabaseSync {
+  if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true })
+  const db = new DatabaseSync(dbPath)
+  db.exec('PRAGMA foreign_keys = ON')
+  if (dbPath !== ':memory:') {
+    db.exec('PRAGMA journal_mode = WAL')
+    db.exec('PRAGMA synchronous = NORMAL')
+    db.exec('PRAGMA busy_timeout = 2000')
   }
-
-  // Create pagers table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS pagers (
-      id           INTEGER PRIMARY KEY AUTOINCREMENT,
-      pager_number TEXT    NOT NULL UNIQUE,
-      token_hash   TEXT    NOT NULL UNIQUE,
-      created_at   INTEGER NOT NULL,
-      last_seen    INTEGER NOT NULL,
-      welcome_sent INTEGER NOT NULL DEFAULT 0
-    )
-  `)
-
-  // Create indexes on pagers
-  db.exec(`
-    CREATE INDEX IF NOT EXISTS idx_pagers_pager_number ON pagers (pager_number)
-  `)
-  db.exec(`
-    CREATE INDEX IF NOT EXISTS idx_pagers_token_hash ON pagers (token_hash)
-  `)
-  db.exec(`
-    CREATE INDEX IF NOT EXISTS idx_pagers_last_seen ON pagers (last_seen)
-  `)
-
-  // Create pages table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS pages (
-      id              INTEGER PRIMARY KEY AUTOINCREMENT,
-      pager_id        INTEGER NOT NULL REFERENCES pagers(id) ON DELETE CASCADE,
-      payload         TEXT    NOT NULL,
-      callback_number TEXT,
-      sent_at         INTEGER NOT NULL
-    )
-  `)
-
-  // Create indexes on pages
-  db.exec(`
-    CREATE INDEX IF NOT EXISTS idx_pages_pager_id_sent_at ON pages (pager_id, sent_at DESC)
-  `)
-  db.exec(`
-    CREATE INDEX IF NOT EXISTS idx_pages_sent_at ON pages (sent_at)
-  `)
-
+  db.exec(SCHEMA)
   return db
 }
 
-/**
- * Fastify plugin that registers the database instance on the app and all routes.
- * Expects deps: { db, now(), config, hub, ghost }
- */
-export function registerApi(app: FastifyInstance, deps: {
-  db: DatabaseSync
-  now: () => number
-  config: {
-    rateRegIpPerHour: number
-    rateSendTokenPer10M: number
-    rateSendIpPer10M: number
-    rateGhostTokenPerHour: number
-  }
-  hub: {
-    push: (pagerId: number, msg: { type: 'page'; id: number; payload: string; callbackNumber: string | null; sentAt: number }) => void
-    closePager: (pagerId: number, code: number) => void
-  }
-  ghost: {
-    handleGhostPage: (senderPagerId: number, senderPagerNumber: string) => void
-  }
-}): void {
-  // Attach deps to app for route handlers to use
-  ;(app as any).db = deps.db
-  ;(app as any).now = deps.now
-  ;(app as any).config = deps.config
-  ;(app as any).hub = deps.hub
-  ;(app as any).ghost = deps.ghost
+type Row = Record<string, unknown>
+const toPager = (r: Row): PagerRow => ({
+  id: Number(r.id),
+  pagerNumber: String(r.pager_number),
+  createdAt: Number(r.created_at),
+  lastSeen: Number(r.last_seen),
+  welcomeSent: Number(r.welcome_sent) === 1,
+})
+const toPage = (r: Row): PageRow => ({
+  id: Number(r.id),
+  payload: String(r.payload),
+  callbackNumber: r.callback_number === null || r.callback_number === undefined ? null : String(r.callback_number),
+  sentAt: Number(r.sent_at),
+})
 
-  // Initialize rate limit buckets
-  const rateLimitBuckets = {
-    ipRegistration: new Map<string, import('../../shared/rate-limit/token-bucket.js').BucketState>(),
-    tokenSend: new Map<string, import('../../shared/rate-limit/token-bucket.js').BucketState>(),
-    ipSend: new Map<string, import('../../shared/rate-limit/token-bucket.js').BucketState>(),
-    ghostToken: new Map<string, import('../../shared/rate-limit/token-bucket.js').BucketState>()
-  }
-  ;(app as any).rateLimitBuckets = rateLimitBuckets
-
-  // Import and register routes
-  import('./routes/pagers.js').then(({ registerPagersRoutes }) => {
-    registerPagersRoutes(app, {
-      db: deps.db,
-      now: deps.now,
-      config: { rateRegIpPerHour: deps.config.rateRegIpPerHour },
-      rateLimitBuckets: { ipRegistration: rateLimitBuckets.ipRegistration },
-      hub: deps.hub
-    })
-  })
-  import('./routes/pages.js').then(({ registerPagesRoutes }) => {
-    registerPagesRoutes(app, {
-      db: deps.db,
-      now: deps.now,
-      config: {
-        rateSendTokenPer10M: deps.config.rateSendTokenPer10M,
-        rateSendIpPer10M: deps.config.rateSendIpPer10M
-      },
-      rateLimitBuckets: {
-        tokenSend: rateLimitBuckets.tokenSend,
-        ipSend: rateLimitBuckets.ipSend
-      },
-      hub: deps.hub,
-      ghost: deps.ghost
-    })
-  })
-  import('./routes/healthz.js').then(({ registerHealthzRoute }) => {
-    registerHealthzRoute(app)
-  })
+export function isUniqueViolation(err: unknown): boolean {
+  return err instanceof Error && /UNIQUE constraint failed/i.test(err.message)
 }
 
-// Export a default instance for the server
-export const db = openDb()
+export class PagerStore {
+  private readonly q
+
+  constructor(readonly db: DatabaseSync) {
+    this.q = {
+      insertPager: db.prepare('INSERT INTO pagers (pager_number, token_hash, created_at, last_seen) VALUES (?, ?, ?, ?)'),
+      byToken: db.prepare('SELECT * FROM pagers WHERE token_hash = ?'),
+      byNumber: db.prepare('SELECT * FROM pagers WHERE pager_number = ?'),
+      byId: db.prepare('SELECT * FROM pagers WHERE id = ?'),
+      touch: db.prepare('UPDATE pagers SET last_seen = ? WHERE id = ?'),
+      deletePager: db.prepare('DELETE FROM pagers WHERE id = ?'),
+      markWelcome: db.prepare('UPDATE pagers SET welcome_sent = 1 WHERE id = ? AND welcome_sent = 0'),
+      trimInbox: db.prepare(
+        `DELETE FROM pages WHERE pager_id = ? AND id NOT IN (
+           SELECT id FROM pages WHERE pager_id = ? ORDER BY sent_at DESC, id DESC LIMIT ?)`,
+      ),
+      insertPage: db.prepare('INSERT INTO pages (pager_id, payload, callback_number, sent_at) VALUES (?, ?, ?, ?)'),
+      inbox: db.prepare('SELECT * FROM pages WHERE pager_id = ? AND sent_at >= ? ORDER BY sent_at DESC, id DESC LIMIT ?'),
+      allPages: db.prepare('SELECT * FROM pages WHERE pager_id = ? ORDER BY sent_at DESC, id DESC'),
+    }
+  }
+
+  /** Inserts a pager; throws a UNIQUE violation if the number (or token hash) is taken. */
+  createPager(pagerNumber: string, tokenHash: string, now: number): PagerRow {
+    const r = this.q.insertPager.run(pagerNumber, tokenHash, now, now)
+    return { id: Number(r.lastInsertRowid), pagerNumber, createdAt: now, lastSeen: now, welcomeSent: false }
+  }
+
+  findByTokenHash(hash: string): PagerRow | null {
+    const r = this.q.byToken.get(hash) as Row | undefined
+    return r ? toPager(r) : null
+  }
+
+  findByNumber(pagerNumber: string): PagerRow | null {
+    const r = this.q.byNumber.get(pagerNumber) as Row | undefined
+    return r ? toPager(r) : null
+  }
+
+  findById(id: number): PagerRow | null {
+    const r = this.q.byId.get(id) as Row | undefined
+    return r ? toPager(r) : null
+  }
+
+  touch(id: number, now: number): void {
+    this.q.touch.run(now, id)
+  }
+
+  /** Deletes the pager; its pages go with it (ON DELETE CASCADE). */
+  deletePager(id: number): boolean {
+    return Number(this.q.deletePager.run(id).changes) > 0
+  }
+
+  /** True exactly once per pager: the first caller claims the ghost welcome (requirement 5.6). */
+  claimWelcome(id: number): boolean {
+    return Number(this.q.markWelcome.run(id).changes) === 1
+  }
+
+  /**
+   * Stores a page and keeps at most INBOX_CAP pages for the recipient, evicting the oldest
+   * first (requirement 3.10). Eviction and insert run in one transaction.
+   */
+  addPage(pagerId: number, payload: string, callbackNumber: string | null, now: number): PageRow {
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      this.q.trimInbox.run(pagerId, pagerId, INBOX_CAP - 1)
+      const r = this.q.insertPage.run(pagerId, payload, callbackNumber, now)
+      this.db.exec('COMMIT')
+      return { id: Number(r.lastInsertRowid), payload, callbackNumber, sentAt: now }
+    } catch (err) {
+      this.db.exec('ROLLBACK')
+      throw err
+    }
+  }
+
+  /** Non-expired pages, newest first, at most INBOX_CAP (requirement 3.16). */
+  inbox(pagerId: number, now: number): PageRow[] {
+    return (this.q.inbox.all(pagerId, now - PAGE_TTL_MS, INBOX_CAP) as Row[]).map(toPage)
+  }
+
+  /** Every stored page of a pager, expired or not (tests and diagnostics). */
+  allPages(pagerId: number): PageRow[] {
+    return (this.q.allPages.all(pagerId) as Row[]).map(toPage)
+  }
+}

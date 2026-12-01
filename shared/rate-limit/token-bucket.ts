@@ -31,11 +31,14 @@ export function createBucket(capacity: number, refillMs: number, now: number = D
  * Refills the bucket proportionally to elapsed time since lastRefillMs.
  * Returns the decision and the next immutable state; never mutates input.
  */
+function tokensAt(tokens: number, capacity: number, refillMs: number, elapsedMs: number): number {
+  return Math.min(capacity, tokens + (elapsedMs / refillMs) * capacity)
+}
+
 export function consume(state: BucketState, now: number): ConsumeResult {
   // Calculate elapsed time, treating backwards clock as zero
   const elapsed = Math.max(0, now - state.lastRefillMs)
-  const refill = (elapsed / state.refillMs) * state.capacity
-  const updatedTokens = Math.min(state.capacity, state.tokens + refill)
+  const updatedTokens = tokensAt(state.tokens, state.capacity, state.refillMs, elapsed)
 
   if (updatedTokens >= 1) {
     // Can consume one token
@@ -51,7 +54,11 @@ export function consume(state: BucketState, now: number): ConsumeResult {
   } else {
     // Cannot consume, calculate retry time
     const tokensNeeded = 1 - updatedTokens
-    const retryAfterMs = Math.ceil((tokensNeeded / state.capacity) * state.refillMs)
+    let retryAfterMs = Math.max(1, Math.ceil((tokensNeeded / state.capacity) * state.refillMs))
+    // Hand fix (found by Property 7, KIRO_LOG): the closed form can land 1 ms early in floating
+    // point (0.9999999999999999 tokens at the promised time). Step forward with the exact same
+    // refill formula until a retry at now + retryAfterMs is guaranteed to be allowed.
+    while (tokensAt(updatedTokens, state.capacity, state.refillMs, retryAfterMs) < 1) retryAfterMs++
     return {
       allowed: false,
       retryAfterMs,

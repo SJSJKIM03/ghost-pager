@@ -1,55 +1,29 @@
 /**
- * Authentication middleware for Ghost Pager 8282.
- * Extracts Bearer token, validates against database, attaches pager to request.
+ * Token authentication (requirements 1.8, 1.9, 1.11).
+ * Tokens are 256-bit random hex strings; only their SHA-256 hash is stored.
  */
+import { createHash, randomBytes } from 'node:crypto'
+import type { PagerRow, PagerStore } from '../db.js'
 
-import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
-import { createHash } from 'node:crypto'
+const TOKEN_RE = /^[0-9a-f]{64}$/
 
-export interface AuthenticatedRequest extends FastifyRequest {
-  pager?: {
-    id: number
-    pager_number: string
-    token_hash: string
-    created_at: number
-    last_seen: number
-    welcome_sent: number
-  }
+export function newToken(): string {
+  return randomBytes(32).toString('hex')
 }
 
-export const appauth: import('fastify').FastifyRequestDecorator = function (request: FastifyRequest): void {
-  // This is just a type decorator, the actual logic is in registerAuthMiddleware
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex')
 }
 
-export function registerAuthMiddleware(app: FastifyInstance): void {
-  app.addHook('preHandler', (request, reply, done) => {
-    // Skip auth for /healthz and static files
-    if (request.url === '/healthz' || request.url.startsWith('/_') || request.url.startsWith('/favicon')) {
-      done()
-      return
-    }
+/** Looks up the pager for a raw token; null for anything malformed or unknown. */
+export function pagerForToken(store: PagerStore, token: unknown): PagerRow | null {
+  if (typeof token !== 'string' || !TOKEN_RE.test(token)) return null
+  return store.findByTokenHash(hashToken(token))
+}
 
-    const authHeader = request.headers.authorization
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      reply.code(401).send({ error: 'unauthorized' })
-      return
-    }
-
-    const token = authHeader.slice(7)
-    const tokenHash = createHash('sha256').update(token).digest('hex')
-
-    const db = (app as any).db as import('node:sqlite').DatabaseSync
-    const pager = db
-      .prepare(`SELECT id, pager_number, token_hash, created_at, last_seen, welcome_sent FROM pagers WHERE token_hash = ?`)
-      .get(tokenHash) as any
-
-    if (!pager) {
-      reply.code(401).send({ error: 'unauthorized' })
-      return
-    }
-
-    // Attach pager to request for route handlers
-    ;(request as AuthenticatedRequest).pager = pager
-    done()
-  })
+/** Parses `Authorization: Bearer <token>`; returns the pager or null. */
+export function authenticate(store: PagerStore, header: string | undefined): PagerRow | null {
+  if (!header) return null
+  const m = /^Bearer ([0-9a-f]{64})$/.exec(header.trim())
+  return m ? pagerForToken(store, m[1]) : null
 }

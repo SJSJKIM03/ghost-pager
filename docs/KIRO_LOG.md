@@ -254,3 +254,63 @@ the difference in `/usage` before and after: 35.93 of 50 used after this run.)
 - **Lesson / budget:** two cheap-model sessions (008 + 010) cost ≈ 15 credits — more than
   all spec work. From here Kiro gets short, file-specific sessions with an explicit tool-call
   budget, and Hermès writes glue code by hand when that is cheaper (logged as Hand).
+
+## 2026-12-01 20:27 — run 011 · server, tasks 6–7 · `--agent pager-builder --model qwen3-coder-next` · ≈3.6 credits · stopped
+
+Record: [docs/kiro-runs/011-impl-server-6-7.md](kiro-runs/011-impl-server-6-7.md).
+(Stopped before the final metering event; `/usage` read 39.52 of 50 at 20:55, i.e. ≈3.6 credits
+after run 010's 35.93.)
+
+- **Prompt:** tasks 6 (SQLite schema, TTL sweeper) and 7 (REST routes, token auth, security
+  headers, rate limits) with the design's contracts (`node:sqlite`, injected clock, no IP storage)
+  and a tool-call budget.
+- **Kiro:** wrote `server/db.ts`, `sweeper.ts` with unit and property tests,
+  `middleware/{auth,ip,security-headers}.ts` and `routes/{healthz,pagers,pages}.ts` with tests.
+  After 55 tool calls the tree had **66 type errors**: it mixed the `better-sqlite3` API into
+  Node's built-in `node:sqlite` (`db.pragma()`, `.changes` read from a `void` result), used
+  wrong relative imports (`../../shared/…` from `server/`), an undefined identifier `appauth`,
+  missing Vitest imports and untyped handlers. Review also found a real production bug: the CSP
+  `connect-src` was built from the client-IP headers instead of the `Host` header, which would
+  have blocked every WebSocket behind the proxy. I committed the output as generated (`2ea496b`)
+  and stopped the run.
+- **Hand:** kept `middleware/ip.ts` (correct: `CF-Connecting-IP`, else the last
+  `X-Forwarded-For` hop, else the socket). Rewrote the rest of the server against `design.md`:
+  `config.ts` (env), `db.ts` (`PagerStore`, eviction + insert in one transaction),
+  `sweeper.ts`, `rate-limits.ts` (one `Limiter` per rule over the shared token bucket, LRU-capped
+  keys), `hub.ts`, `ghost.ts` (welcome exactly once via an atomic `welcome_sent` claim; replies
+  are sourced codes that never repeat the previous one; per-pager token bucket),
+  `routes/api.ts`, `ws.ts` (hello-first protocol, close codes 4001–4004), `app.ts` (`buildApp`
+  with injected clock, randomness and timers; privacy logger: method, path, status only) and
+  `main.ts`. This also covers tasks 8 and 9, which Kiro had not reached.
+  Tests: `store.property.test.ts` (Properties 8 and 9 against real SQLite), `sweeper.test.ts`,
+  `ghost.test.ts` (with a property for `pickGhostReply`), `api.test.ts` and `ws.test.ts`
+  ([INT], a real `ws` client against a listening server) — 31 tests.
+- **Found while testing the rewrite:** Fastify's default AJV options *strip* unknown body
+  fields (`removeAdditional`) instead of rejecting them, so `additionalProperties: false`
+  accepted `{"admin": true}` with 201. Strict AJV options now; the test asserts 400. And a ghost
+  reply timer that fired after `app.close()` hit a finalized SQLite statement — `Ghost.stop()`
+  now runs on close.
+
+## 2026-12-01 20:10–20:45 — client, tasks 11–16 (Hermès by hand, not Kiro)
+
+To save credits, the whole client was written by hand while run 011 worked on the server:
+`app/index.html`, `styles/{global,haunted}.css`, `slot-store.ts`, `api-client.ts`, `socket.ts`
+(hello protocol, backoff reconnect), `audio.ts` (pure tone schedule + WebAudio player),
+`lcd.ts`, `keypad.ts` (pure `applyKey`/`insertCode`), `codebook.ts`, `decoder-ui.ts`
+(DOM API only, no `innerHTML`), `inbox.ts`, `compose.ts`, `second-pager.ts`, `power-on.ts`,
+`main.ts`, the PWA manifest, an original SVG icon rasterized by `scripts/gen-icons.sh`, and a
+service worker whose precache list is generated at build time by a small Vite plugin in
+`vite.config.ts`. The spec (`design.md`, `tasks.md`) was the contract for all of it.
+
+## 2026-12-01 20:50 — PBT find: `retryAfterMs` could be 1 ms early (Hand fix)
+
+- Property 7's sub-property "a request made `retryAfterMs` after a denial is allowed" (added
+  in the run 010 review) failed after 142 runs. Shrunk counterexample:
+  **`{capacity: 2, refillMs: 370368, timestamps: [1057, 23287, 23451]}`** — at the promised
+  time the bucket held `0.9999999999999999` tokens, so the retry was denied again. The closed
+  form `ceil(needed / capacity × refillMs)` can land one millisecond early in floating point.
+- User-visible effect: the UI's "try again in N s" countdown could finish and the next send
+  still get a 429.
+- **Hand:** `consume()` now steps `retryAfterMs` forward with the exact refill formula it uses
+  for admission until the retry is guaranteed; the shrunk counterexample is a regression unit
+  test. Full suite: 16 files, 88 passed + 1 documented expected failure; typecheck clean.

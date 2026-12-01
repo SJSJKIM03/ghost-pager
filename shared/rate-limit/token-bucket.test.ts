@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+
 import { createBucket, consume } from './token-bucket.js'
 
 describe('createBucket', () => {
@@ -76,5 +77,19 @@ describe('consume', () => {
     const result2 = consume(state, baseTime + 10000)
     expect(result2.allowed).toBe(true)
     expect(result2.nextState.tokens).toBe(4) // 5 (capped) - 1 consumed = 4
+  })
+})
+
+describe('regression: retryAfterMs must not land early in floating point', () => {
+  it('fast-check counterexample {capacity:2, refillMs:370368, t:[1057,23287,23451]}', () => {
+    let s = createBucket(2, 370368, 1_000_000)
+    let denied: { now: number; retryAfterMs: number } | null = null
+    for (const t of [1057, 23287, 23451]) {
+      const r = consume(s, 1_000_000 + t)
+      s = r.nextState
+      if (!r.allowed) denied = { now: 1_000_000 + t, retryAfterMs: r.retryAfterMs }
+    }
+    expect(denied).not.toBeNull()
+    expect(consume(s, denied!.now + denied!.retryAfterMs).allowed).toBe(true)
   })
 })
