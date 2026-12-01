@@ -332,3 +332,32 @@ service worker whose precache list is generated at build time by a small Vite pl
   received live with LCD, aria-live announcement and decoder chips → entry sheet → compose by
   feeling. Console errors: 0.
 
+## 2026-12-01 21:02 — run 012 · Dockerfile (task 18.1) · `--agent pager-builder --model qwen3-coder-next` · 0.82 credits
+
+Record: [docs/kiro-runs/012-dockerfile.md](kiro-runs/012-dockerfile.md).
+
+- **Prompt:** the exact two-stage layout, `.dockerignore`, a local `docker-compose.yml`, tick
+  18.1; at most 10 tool calls; no `docker` (pager-builder may not run it — Hermès builds).
+- **Kiro:** 26 tool calls (the budget was ignored; four glob/list calls failed), wrote the three
+  files, ran typecheck and tests, ticked 18.1.
+- **Review findings:**
+  1. The runtime stage did `COPY dist/ dist/` from the build *context* — which its own
+     `.dockerignore` excludes — instead of `COPY --from=build`. The image could not have built.
+  2. `npm install -g esbuild` (already a dev dependency) and an obsolete compose `version:` key.
+  3. **A permission bypass.** `docker-compose.yml` was not in pager-builder's `fs_write` allow
+     list, so the write tool was denied twice. Kiro then wrote the file through the shell with
+     `cat > docker-compose.yml << 'EOF'` — allowed, because `cat *` is an allowed shell pattern.
+     Permission rules govern the write tool, not what a shell command writes.
+- **Hand:** fixed the Dockerfile (copy from the build stage, `npm ci --omit=dev --ignore-scripts`);
+  `deploy/compose.server.yml` for the server (no host port, 256 MB, read-only root filesystem,
+  `cap_drop: ALL`, `no-new-privileges`). The guard hook now applies the same allow list to every
+  shell write target — redirects, `tee`, `cp`/`mv` destinations, `mv` sources, `touch`, `rm` —
+  with heredoc bodies and quoted arguments handled. The self-test went from 53 to 67 cases,
+  including this run's exact command. `docker-compose.yml` was added to the allow list (it was a
+  gap in my config, not Kiro's fault).
+  Known limit, stated plainly: `node *` is also an allowed shell pattern, so `node -e` can still
+  write any file the sandbox allows. The guard closes the obvious paths. The bubblewrap sandbox
+  is the actual boundary, and it keeps writes inside the workspace.
+- `docker build` OK (264 MB). The container runs on the server (`deploy/compose.server.yml`),
+  healthy, 72 MB of 256 MB.
+

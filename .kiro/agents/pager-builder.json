@@ -15,7 +15,7 @@
           "app/**", "server/**", "shared/**", "e2e/**", "scripts/**", "docs/**",
           "package.json", "package-lock.json", "tsconfig*.json",
           "vite.config.ts", "vitest.config.ts", "playwright.config.ts",
-          "Dockerfile", ".dockerignore", "README.md",
+          "Dockerfile", ".dockerignore", "docker-compose.yml", "README.md",
           ".kiro/specs/ghost-pager/tasks.md"
         ],
         "effect": "allow"

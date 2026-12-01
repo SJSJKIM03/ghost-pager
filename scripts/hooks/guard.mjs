@@ -127,6 +127,11 @@ function checkFileOps(cmd) {
       }
       if (rel !== '') checkPath(op.replace(/\/\*+$/, ''));
     }
+    // Write targets: everything for rm/touch, sources and destination for mv, destination for cp.
+    const targets = verb === 'cp' ? operands.slice(-1) : operands;
+    if (verb !== 'cp' || operands.length > 1) {
+      for (const raw of targets) checkShellWrite(raw.replace(/^["']|["']$/g, '').replace(/\/\*+$/, ''), verb);
+    }
   }
 }
 
@@ -140,23 +145,77 @@ function checkCd(cmd) {
   }
 }
 
-function checkRedirects(cmd) {
-  // "> file", ">> file", "tee [-a] file": the target must be inside the repo and not protected.
-  const re = /(?:[0-9&]?>>?|\btee\s+(?:-a\s+)?)\s*([^\s;&|)]+)/g;
+// ---- shell writes may only touch what the write tool may write ------------------------------
+// Kiro run 012: its write tool was denied for docker-compose.yml (not in pager-builder's fs_write
+// allow list), so the agent wrote the file with `cat > docker-compose.yml << 'EOF'` instead —
+// `cat *` is an allowed shell command. Permission rules govern the write tool, not what a shell
+// command writes, so the guard mirrors the allow list for every shell write target:
+// redirects, tee, cp/mv destinations, mv sources, touch and rm.
+const SHELL_WRITE_ALLOW = [
+  /^(app|server|shared|e2e|scripts|docs)\//,
+  /^(package(-lock)?\.json|tsconfig[^/]*\.json|vite\.config\.ts|vitest\.config\.ts|playwright\.config\.ts|Dockerfile|\.dockerignore|docker-compose\.yml|README\.md)$/,
+  /^\.kiro\/specs\/ghost-pager\/tasks\.md$/,
+  /^(dist|coverage|test-results|playwright-report|\.npm-cache|node_modules)(\/|$)/,
+];
+
+function checkShellWrite(target, verb) {
+  checkPath(target); // outside the repo, secrets, .git, protected files
+  const rel = path.relative(REPO, path.resolve(cwd, expandHome(target))).split(path.sep).join('/');
+  if (rel === '') return; // rm/mv on the root are rejected in checkFileOps
+  if (!SHELL_WRITE_ALLOW.some((re) => re.test(rel))) {
+    block(`${verb} would write ${rel}, which this agent may not write (use the write tool; permission rules apply)`);
+  }
+}
+
+/** Heredoc bodies are data, not commands: drop them, keep everything after the terminator. */
+function stripHeredocs(cmd) {
+  let out = cmd;
+  const re = /<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/g;
   let m;
-  while ((m = re.exec(cmd))) {
-    const target = m[1].replace(/^["']|["']$/g, '');
-    if (/^&\d$|^\/dev\/(null|stdout|stderr)$/.test(target)) continue;
-    checkPath(target);
+  while ((m = re.exec(out))) {
+    const nl = out.indexOf('\n', m.index);
+    if (nl < 0) break;
+    const term = new RegExp(`^[\\t ]*${m[2]}[\\t ]*$`, 'm').exec(out.slice(nl + 1));
+    const end = term ? nl + 1 + term.index + term[0].length : out.length;
+    out = out.slice(0, nl + 1) + out.slice(end);
+    re.lastIndex = nl + 1;
+  }
+  return out;
+}
+
+/** Quoted strings are arguments (e.g. node -e "a => b"), not redirects: blank them, keep offsets. */
+const blankQuotes = (s) => s.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (q) => ' '.repeat(q.length));
+
+function checkRedirects(line) {
+  // "> file", ">> file", "&> file", "tee [-a] file"; not "2>&1", not "=>" / "->" arrows.
+  const masked = blankQuotes(line);
+  const re = /(?<![=\-<>])(?:[0-9]|&)?>>?(?!&)|\btee\s+(?:-a\s+)?/g;
+  let m;
+  while ((m = re.exec(masked))) {
+    let i = m.index + m[0].length;
+    while (line[i] === ' ' || line[i] === '\t') i++;
+    let target = '';
+    if (line[i] === '"' || line[i] === "'") {
+      const j = line.indexOf(line[i], i + 1);
+      target = line.slice(i + 1, j < 0 ? undefined : j);
+    } else {
+      const t = /^[^\s;&|)<>]+/.exec(line.slice(i));
+      target = t ? t[0] : '';
+    }
+    if (!target || /^&\d$|^\/dev\/(null|stdout|stderr)$/.test(target)) continue;
+    checkShellWrite(target, m[0].startsWith('tee') ? 'tee' : 'redirect');
   }
 }
 
 for (const cmd of commands) {
   const c = cmd.replace(/\\\r?\n/g, ' ');
+  // Deny rules see the whole command, heredoc bodies included (conservative).
   for (const [re, why] of SHELL_RULES) if (re.test(c)) block(`${why}: ${c.slice(0, 120)}`);
-  checkFileOps(c);
-  checkCd(c);
-  checkRedirects(c);
+  // File operations and redirects are judged on the command itself, without heredoc data.
+  const line = stripHeredocs(c);
+  checkFileOps(line); // not blankQuotes(): a quoted operand ("LICENSE") must still be checked
+  checkCd(line);
+  checkRedirects(line);
 }
 
 process.exit(0);
