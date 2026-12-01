@@ -386,3 +386,35 @@ Report (as written by Kiro): [docs/QA_REPORT.md](QA_REPORT.md); its screenshots 
 - **Hand:** none to the app. The report is kept as Kiro wrote it, with screenshot paths pointing
   at the committed copies.
 
+## 2026-12-01 21:14 — run 014 · codebook audit · `--agent lore-keeper --model qwen3-coder-next` · 0.27 credits · failed
+
+Record: [docs/kiro-runs/014-lore-audit.md](kiro-runs/014-lore-audit.md) (its report is in git history,
+commit "Kiro run 014 (lore-keeper) as generated").
+
+- **Kiro:** every one of its 16 + 8 `web_fetch` calls failed with
+  `Network error: getaddrinfo EAI_AGAIN unix`; its `curl` fallbacks were denied by the agent's
+  shell rules. The report's table is all `?`. Its summary still read **"Entries verified: 38 ·
+  Problems found: 0"**. That is an over-claim. The report itself says the network was unavailable.
+- **Root cause (probed for 0.02 credits):** the same `web_fetch` works from a directory without
+  the project sandbox. With `.kiro/settings/sandbox.json` enabled (bubblewrap,
+  `COMMON_DEPENDENCIES`), Kiro CLI 3.8.0's built-in fetch fails to resolve a host literally named
+  `unix`. It looks like a sandbox proxy setting being mis-read. Shell commands are unaffected.
+
+## 2026-12-01 21:18 — run 015 · codebook audit, re-run · `--agent lore-keeper --model qwen3-coder-next` · 0.97 credits
+
+Record: [docs/kiro-runs/015-lore-audit-rerun.md](kiro-runs/015-lore-audit-rerun.md) · report
+[docs/LORE_AUDIT.md](LORE_AUDIT.md).
+
+- **Setup (Hand):** sandbox disabled for this one run only. lore-keeper's shell may only run the
+  codebook validator, and it may only write the codebook and two docs. Re-enabled right after, in
+  the same command. The prompt also added an honesty rule: "never write *verified* unless a
+  fetched source contains the code".
+- **Kiro:** fetched all 16 sources once and filled the per-source table. Verdict: 38 of 38
+  entries are confirmed by at least one fetched page; no changes to `codebook.json`. (Its shell
+  call to the validator failed 11 times; the validator passes when run by hand: 38 entries,
+  16 sources.)
+- **Independent check (Hand):** I downloaded the 16 pages myself (curl, EUC-KR/UTF-8 decoding, tags
+  stripped) and searched each cited page for each code as a standalone digit string. Result:
+  38/38 entries confirmed, and **0 mismatches** with Kiro's table across every entry × source
+  pair. This time the agent's claims hold.
+
