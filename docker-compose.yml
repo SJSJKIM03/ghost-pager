@@ -1,0 +1,14 @@
+# Local run: docker compose up --build  →  http://localhost:8080
+services:
+  ghost-pager:
+    build: .
+    image: ghost-pager:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      - ghost-data:/data
+    restart: unless-stopped
+    mem_limit: 256m
+
+volumes:
+  ghost-data:

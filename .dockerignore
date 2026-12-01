@@ -1,0 +1,36 @@
+# Dependencies and build output
+node_modules/
+dist/
+.npm-cache/
+
+# Git
+.git/
+
+# Data and database files
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets and local config
+.env
+.env.*
+
+# Test artifacts
+e2e/.artifacts/
+test-results/
+playwright-report/
+blob-report/
+
+# Documentation
+docs/
+
+# Steering spec (development only)
+.kiro/
+
+# Documentation is not needed in the image
+*.md
+
+# Hook and Kiro helper scripts are not needed in the image
+scripts/
+e2e/
