@@ -91,3 +91,16 @@
 ## Summary
 
 All judge-walk requirements passed. The app works correctly across steps 1–9 with no blocker or critical issues. Keyboard accessibility and responsive layout verified.
+
+## Lighthouse on the live site (Hermès, 2026-12-01 22:23 KST)
+
+Lighthouse 12, `https://pager.seokju.kim/`, headless Chrome.
+
+| Run | Performance | Accessibility | Best practices |
+|---|---|---|---|
+| Desktop preset | 100 | 100 | 100 |
+| Mobile (default) | 99 — FCP 1.4 s, LCP 1.6 s, TBT 20 ms, CLS 0 | 100 | 100 |
+
+SEO scored 91 on desktop because of `robots.txt`. The app does not serve one; the response comes
+from the Cloudflare zone's managed robots.txt, which is outside this project.
+

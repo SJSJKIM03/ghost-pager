@@ -99,7 +99,7 @@ navigations network-first with the cached shell as the offline fallback, and nev
 
 | Layer | Tool | Where |
 |---|---|---|
-| Unit + property (fast-check, ≥ 200 runs) | Vitest | `shared/**`, `server/*.test.ts` (Properties 8/9 against real SQLite) |
+| Unit + property (fast-check, ≥ 200 runs) | Vitest | `shared/**`, `server/*.test.ts` (Properties 8/9 against real SQLite), `app/audio.test.ts`, `app/keypad.property.test.ts` |
 | Integration [INT] | Vitest + Fastify `inject` + a real `ws` client | `server/api.test.ts`, `server/ws.test.ts` |
 | End to end [E2E] | Playwright (system Chrome), desktop + Pixel 7 | `e2e/full-flow.test.ts` |
 | Exploratory | Kiro `ghost-qa` agent + Playwright MCP | `docs/QA_REPORT.md` |
