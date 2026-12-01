@@ -991,3 +991,10 @@ details.panel.about[open] {
   }
 }
 
+/* LCD words in 14 segments (digits stay in 7 segments) */
+.lcd-text.alpha {
+  font-family: 'DSEG14 Classic', var(--font-lcd);
+  font-size: 0.86em;
+  letter-spacing: 0.04em;
+}
+

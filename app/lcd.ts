@@ -34,16 +34,22 @@ export function createLcd(root: HTMLElement): Lcd {
     text.style.transform = ''
   }
 
+  // Words (SENT, ERROR…) use the 14-segment font: 7 segments turn "SENT" into "5Ent".
+  const setText = (value: string) => {
+    text.textContent = value
+    text.classList.toggle('alpha', /[A-Za-z]/.test(value))
+  }
+
   const lcd: Lcd = {
     show(value, subText) {
       reset()
-      text.textContent = value
+      setText(value)
       if (subText !== undefined) sub.textContent = subText
     },
 
     scrollMessage(value, subText) {
       reset()
-      text.textContent = value
+      setText(value)
       if (subText !== undefined) sub.textContent = subText
       if (prefersReducedMotion()) return
       // Scroll in from the right; if it fits, stop at the left edge, otherwise scroll through.
