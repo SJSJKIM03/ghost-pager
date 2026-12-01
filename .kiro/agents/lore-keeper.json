@@ -1,6 +1,6 @@
 {
   "name": "lore-keeper",
-  "description": "Codebook auditor",
+  "description": "Audits the sourced pager codebook: schema, every source URL fetched, every code checked against its sources; writes docs/LORE_AUDIT.md.",
   "prompt": "file://./prompts/lore-keeper.md",
   "tools": ["read", "write", "web", "shell"],
   "resources": [
@@ -9,21 +9,13 @@
   ],
   "permissions": {
     "rules": [
+      { "capability": "fs_read", "match": ["./**"], "effect": "allow" },
+      { "capability": "shell", "match": ["node scripts/validate-codebook.mjs*"], "effect": "allow" },
+      { "capability": "web_fetch", "match": ["*"], "effect": "allow" },
       {
-        "type": "shell",
-        "allow": ["node scripts/validate-codebook.mjs*"]
-      },
-      {
-        "type": "web_fetch",
-        "allow": []
-      },
-      {
-        "type": "fs_write",
-        "allow": [
-          "shared/codebook/codebook.json",
-          "docs/LORE_AUDIT.md",
-          "docs/LORE_SOURCES.md"
-        ]
+        "capability": "fs_write",
+        "match": ["shared/codebook/codebook.json", "docs/LORE_AUDIT.md", "docs/LORE_SOURCES.md"],
+        "effect": "allow"
       }
     ]
   }

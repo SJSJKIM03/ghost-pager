@@ -1,154 +1,103 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+#!/usr/bin/env node
+// Validates shared/codebook/codebook.json against the schema in .kiro/steering/pager-lore.md.
+// Usage: node scripts/validate-codebook.mjs [path/to/codebook.json]
+// Prints "codebook ok: N entries, M sources" (exit 0) or every problem (exit 1).
+// Used by the codebook-on-save hook and the lore-keeper agent. No dependencies.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const file = process.argv[2]
+  ? path.resolve(process.argv[2])
+  : path.join(repoRoot, 'shared', 'codebook', 'codebook.json');
 
-const rootDir = path.dirname(path.dirname(__dirname));
+const MECHANISMS = new Set(['sound', 'strokes', 'shape', 'mixed']);
+const STATUSES = new Set(['sourced', 'folk']);
+const MOODS = new Set([
+  'love', 'miss', 'hurry', 'urgent', 'come', 'onmyway', 'friends',
+  'cheer', 'luck', 'fun', 'busy', 'angry', 'goodbye', 'thanks',
+]);
+const CODE_RE = /^[0-9*#]{1,20}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const ENTRY_KEYS = new Set(['code', 'ko', 'en', 'mechanism', 'why', 'moods', 'status', 'sources', 'note']);
 
-const codebookPath = path.join(rootDir, 'shared/codebook/codebook.json');
-const lorePath = path.join(rootDir, '.kiro/steering/pager-lore.md');
+const problems = [];
+const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
+const isValidDate = (s) => DATE_RE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 
-let codebook;
+let book;
 try {
-  codebook = JSON.parse(fs.readFileSync(codebookPath, 'utf8'));
-} catch (e) {
-  console.error('codebook.json: invalid JSON');
-  console.error(e.message);
+  book = JSON.parse(fs.readFileSync(file, 'utf8'));
+} catch (err) {
+  console.error(`codebook: cannot read or parse ${path.relative(repoRoot, file)}: ${err.message}`);
   process.exit(1);
 }
 
-if (!Array.isArray(codebook)) {
-  console.error('codebook.json: must be an array');
+if (!book || typeof book !== 'object' || Array.isArray(book)) {
+  console.error('codebook: top level must be an object { version, updated, sources, entries }');
   process.exit(1);
 }
+if (!Number.isInteger(book.version) || book.version < 1) problems.push('version must be a positive integer');
+if (!isStr(book.updated) || !isValidDate(book.updated)) problems.push('updated must be YYYY-MM-DD');
 
-const validMechanisms = ['sound', 'strokes', 'shape', 'mixed'];
-const validStatuses = ['sourced', 'folk'];
-const validMoods = new Set(['happy', 'sad', 'angry', 'neutral', 'romantic', 'playful', 'urgent']);
-const codePattern = /^[0-9*#]{1,20}$/;
-const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const sources =
+  book.sources && typeof book.sources === 'object' && !Array.isArray(book.sources) ? book.sources : null;
+if (!sources) problems.push('sources must be an object map { id: {title, publisher, url, accessed} }');
+const entries = Array.isArray(book.entries) ? book.entries : null;
+if (!entries) problems.push('entries must be an array');
 
-const entries = Array.isArray(codebook) ? codebook : [];
-const sources = new Map();
-
-if (codebook.sources && typeof codebook.sources === 'object') {
-  for (const [id, source] of Object.entries(codebook.sources)) {
-    sources.set(id, source);
-  }
-}
-
-let hasErrors = false;
-const seenCodes = new Set();
-const usedSources = new Set();
-
-for (let i = 0; i < entries.length; i++) {
-  const entry = entries[i];
-  const idx = i + 1;
-  
-  if (!entry.code) {
-    console.error('Entry ' + idx + ': missing code field');
-    hasErrors = true;
+for (const [id, s] of Object.entries(sources ?? {})) {
+  const at = `source "${id}"`;
+  if (!ID_RE.test(id)) problems.push(`${at}: id must be kebab-case`);
+  if (!s || typeof s !== 'object') {
+    problems.push(`${at}: must be an object`);
     continue;
   }
-  
-  if (seenCodes.has(entry.code)) {
-    console.error('Entry ' + idx + ': duplicate code ' + entry.code);
-    hasErrors = true;
-  }
-  seenCodes.add(entry.code);
-  
-  if (!codePattern.test(entry.code)) {
-    console.error('Entry ' + idx + ': code "' + entry.code + '" does not match ^[0-9*#]{1,20}$');
-    hasErrors = true;
-  }
-  
-  if (!entry.korean) {
-    console.error('Entry ' + idx + ': missing korean field');
-    hasErrors = true;
-  }
-  
-  if (!entry.english) {
-    console.error('Entry ' + idx + ': missing english field');
-    hasErrors = true;
-  }
-  
-  if (!entry.mechanism || !validMechanisms.includes(entry.mechanism)) {
-    console.error('Entry ' + idx + ': invalid mechanism "' + entry.mechanism + '"');
-    hasErrors = true;
-  }
-  
-  if (!entry.status || !validStatuses.includes(entry.status)) {
-    console.error('Entry ' + idx + ': invalid status "' + entry.status + '"');
-    hasErrors = true;
-  }
-  
-  if (entry.moods) {
-    if (!Array.isArray(entry.moods)) {
-      console.error('Entry ' + idx + ': moods must be an array');
-      hasErrors = true;
-    } else {
-      for (const mood of entry.moods) {
-        if (!validMoods.has(mood)) {
-          console.error('Entry ' + idx + ': invalid mood "' + mood + '"');
-          hasErrors = true;
-        }
-      }
-    }
-  }
-  
-  if (entry.status === 'sourced') {
-    if (!entry.sources || !Array.isArray(entry.sources) || entry.sources.length === 0) {
-      console.error('Entry ' + idx + ': sourced entry must have at least one source');
-      hasErrors = true;
-    } else {
-      for (const sourceId of entry.sources) {
-        usedSources.add(sourceId);
-        if (!sources.has(sourceId)) {
-          console.error('Entry ' + idx + ': unknown source id "' + sourceId + '"');
-          hasErrors = true;
-        }
-      }
-    }
-  }
-  
-  if (entry.sources) {
-    for (const sourceId of entry.sources) {
-      const source = sources.get(sourceId);
-      if (source && source.url) {
-        if (!source.url.startsWith('http://') && !source.url.startsWith('https://')) {
-          console.error('Entry ' + idx + ': source url must start with http:// or https://');
-          hasErrors = true;
-        }
-        if (source.accessed && !datePattern.test(source.accessed)) {
-          console.error('Entry ' + idx + ': source accessed must be YYYY-MM-DD');
-          hasErrors = true;
-        }
-      }
-    }
-  }
+  for (const k of ['title', 'publisher', 'url', 'accessed']) if (!isStr(s[k])) problems.push(`${at}: missing ${k}`);
+  if (isStr(s.url) && !/^https?:\/\/[^\s/]+\.[^\s]+$/.test(s.url)) problems.push(`${at}: url must be http(s)://host/...`);
+  if (isStr(s.accessed) && !isValidDate(s.accessed)) problems.push(`${at}: accessed must be YYYY-MM-DD`);
 }
 
-const usedSourceIds = new Set();
-for (const entry of entries) {
-  if (entry.sources) {
-    for (const sourceId of entry.sources) {
-      usedSourceIds.add(sourceId);
+const seen = new Map();
+const used = new Set();
+(entries ?? []).forEach((e, i) => {
+  const at = `entry #${i + 1}${e && isStr(e.code) ? ` (${e.code})` : ''}`;
+  if (!e || typeof e !== 'object' || Array.isArray(e)) {
+    problems.push(`${at}: must be an object`);
+    return;
+  }
+  if (!isStr(e.code) || !CODE_RE.test(e.code)) problems.push(`${at}: code must match ^[0-9*#]{1,20}$`);
+  else if (seen.has(e.code)) problems.push(`${at}: duplicate code (also entry #${seen.get(e.code)})`);
+  else seen.set(e.code, i + 1);
+  if (!isStr(e.ko)) problems.push(`${at}: missing ko`);
+  if (!isStr(e.en)) problems.push(`${at}: missing en`);
+  if (!MECHANISMS.has(e.mechanism)) problems.push(`${at}: mechanism must be one of ${[...MECHANISMS].join('|')}`);
+  if (!e.why || typeof e.why !== 'object' || !isStr(e.why.en) || !isStr(e.why.ko)) {
+    problems.push(`${at}: why must be { en, ko }`);
+  }
+  if (!Array.isArray(e.moods) || e.moods.length === 0) problems.push(`${at}: moods must be a non-empty array`);
+  else for (const m of e.moods) if (!MOODS.has(m)) problems.push(`${at}: unknown mood "${m}"`);
+  if (!STATUSES.has(e.status)) problems.push(`${at}: status must be sourced|folk`);
+  if (!Array.isArray(e.sources)) problems.push(`${at}: sources must be an array`);
+  else {
+    if (e.status === 'sourced' && e.sources.length === 0) problems.push(`${at}: sourced entry needs at least one source`);
+    for (const id of e.sources) {
+      used.add(id);
+      if (!sources || !Object.hasOwn(sources, id)) problems.push(`${at}: unknown source id "${id}"`);
     }
   }
-}
+  if (e.note !== undefined && !isStr(e.note)) problems.push(`${at}: note must be a non-empty string when present`);
+  const extra = Object.keys(e).filter((k) => !ENTRY_KEYS.has(k));
+  if (extra.length) problems.push(`${at}: unknown field(s) ${extra.join(', ')}`);
+});
 
-for (const sourceId of sources.keys()) {
-  if (!usedSourceIds.has(sourceId)) {
-    console.error('Unused source id: ' + sourceId);
-    hasErrors = true;
-  }
-}
+for (const id of Object.keys(sources ?? {})) if (!used.has(id)) problems.push(`source "${id}": not used by any entry`);
 
-if (hasErrors) {
+if (problems.length) {
+  console.error(`codebook: ${problems.length} problem(s) in ${path.relative(repoRoot, file)}`);
+  for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-
-console.log('codebook ok: ' + entries.length + ' entries, ' + sources.size + ' sources');
-process.exit(0);
+console.log(`codebook ok: ${entries.length} entries, ${Object.keys(sources).length} sources`);

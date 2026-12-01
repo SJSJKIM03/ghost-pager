@@ -1,22 +1,14 @@
 {
   "name": "ghost-qa",
-  "description": "Exploratory QA through Playwright",
+  "description": "Exploratory QA of a running Ghost Pager through the Playwright MCP server; writes docs/QA_REPORT.md and screenshots, never edits code.",
   "prompt": "file://./prompts/ghost-qa.md",
   "tools": ["read", "write", "@playwright"],
   "includeMcpJson": true,
   "permissions": {
     "rules": [
-      {
-        "type": "mcp",
-        "allow": ["playwright/*"]
-      },
-      {
-        "type": "fs_write",
-        "allow": [
-          "docs/QA_REPORT.md",
-          "e2e/.artifacts/**"
-        ]
-      }
+      { "capability": "fs_read", "match": ["./**"], "effect": "allow" },
+      { "capability": "mcp", "match": ["playwright/*"], "effect": "allow" },
+      { "capability": "fs_write", "match": ["docs/QA_REPORT.md", "e2e/.artifacts/**"], "effect": "allow" }
     ]
   }
 }

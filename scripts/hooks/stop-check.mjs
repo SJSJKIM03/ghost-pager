@@ -1,97 +1,91 @@
-import { spawnSync } from 'child_process';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { createHash } from 'crypto';
+#!/usr/bin/env node
+// Kiro Stop / PostTaskExecution hook: typecheck + unit/property tests when source files changed.
+//   Stop (default): on failure print the tail of the output to stderr and exit 1, which makes
+//     Kiro start another turn to fix it — at most 2 times per session (counter in os.tmpdir()).
+//   --report-only (PostTaskExecution): run the same checks, print one line, always exit 0.
+// Skips quietly (exit 0) when there is no package.json/test script or no relevant change.
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const reportOnly = process.argv.includes('--report-only');
+const MAX_RETRIES = 2;
+const TOTAL_BUDGET_MS = 240_000;
 
-const cwd = process.cwd();
-const rootDir = path.dirname(path.dirname(__dirname));
-const args = process.argv.slice(2);
-const reportOnly = args.includes('--report-only');
+let ev = {};
+try {
+  const raw = fs.readFileSync(0, 'utf8');
+  ev = raw.trim() ? JSON.parse(raw) : {};
+} catch {
+  ev = {};
+}
+const sessionId = String(ev.session_id ?? 'no-session').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80) || 'no-session';
+const counterFile = path.join(os.tmpdir(), `ghost-pager-stop-check-${sessionId}.count`);
 
-const hash = createHash('md5').update('session_id').digest('hex').substring(0, 8);
-const counterFile = path.join('/tmp', 'stop-check-' + hash + '.count');
-
-if (reportOnly) {
-  console.log('stop-check: report-only mode');
-  process.exit(0);
+function done(code, line, toStderr = false) {
+  (toStderr ? process.stderr : process.stdout).write(`${line}\n`);
+  process.exit(code);
 }
 
+const pkgFile = path.join(REPO, 'package.json');
+if (!fs.existsSync(pkgFile)) done(0, 'stop-check: skipped (no package.json yet)');
+let pkg;
 try {
-  const pkgPath = path.join(rootDir, 'package.json');
-  if (!fs.existsSync(pkgPath)) {
-    process.exit(0);
+  pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
+} catch {
+  done(reportOnly ? 0 : 1, 'stop-check: package.json is not valid JSON', !reportOnly);
+}
+if (!pkg?.scripts?.test) done(0, 'stop-check: skipped (no test script)');
+
+const st = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: REPO, encoding: 'utf8' });
+const changed = (st.stdout || '')
+  .split('\n')
+  .filter(Boolean)
+  .map((l) => l.slice(3).split(' -> ').pop())
+  .filter((p) => /^(app|server|shared|e2e)\//.test(p) || /^(package\.json|tsconfig.*\.json|vite(st)?\.config\.ts)$/.test(p));
+if (changed.length === 0 && !reportOnly) done(0, 'stop-check: skipped (no source changes)');
+
+let tries = 0;
+try {
+  tries = Number.parseInt(fs.readFileSync(counterFile, 'utf8'), 10) || 0;
+} catch {
+  tries = 0;
+}
+if (!reportOnly && tries >= MAX_RETRIES) {
+  done(0, `stop-check: still failing after ${MAX_RETRIES} automatic retries — leaving it for the human lead`);
+}
+
+const started = Date.now();
+function run(args) {
+  const left = Math.max(10_000, TOTAL_BUDGET_MS - (Date.now() - started));
+  const r = spawnSync('npm', args, { cwd: REPO, encoding: 'utf8', timeout: left, env: { ...process.env, CI: '1', FORCE_COLOR: '0' } });
+  const output = `${r.stdout || ''}${r.stderr || ''}`;
+  return { ok: r.status === 0, output, timedOut: r.error?.code === 'ETIMEDOUT' };
+}
+
+const steps = [];
+if (pkg.scripts.typecheck) steps.push(['typecheck', ['run', 'typecheck', '--silent']]);
+steps.push(['tests', ['test', '--silent']]);
+
+for (const [name, args] of steps) {
+  const r = run(args);
+  if (!r.ok) {
+    const tail = r.output.trimEnd().split('\n').slice(-60).join('\n');
+    const msg = `stop-check: ${name} ${r.timedOut ? 'timed out' : 'failed'}`;
+    if (reportOnly) done(0, `${msg} (report only)`);
+    fs.writeFileSync(counterFile, String(tries + 1));
+    done(1, `${msg} — fix this before finishing (attempt ${tries + 1}/${MAX_RETRIES}):\n${tail}`, true);
   }
-  
-  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-  if (!pkg.scripts || !pkg.scripts.test) {
-    process.exit(0);
+  if (name === 'tests') {
+    const m = r.output.match(/Tests\s+(\d+)\s+passed/);
+    try {
+      fs.rmSync(counterFile, { force: true });
+    } catch {
+      /* ignore */
+    }
+    done(0, `stop-check: ${pkg.scripts.typecheck ? 'typecheck ok, ' : ''}${m ? `${m[1]} tests passed` : 'tests passed'}`);
   }
-  
-  const status = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8', cwd: rootDir });
-  const hasChanges = status.stdout.split('\n').some(line => 
-    line.match(/^\s*[AM]/) && (
-      line.includes('app/') || 
-      line.includes('server/') || 
-      line.includes('shared/') || 
-      line.includes('e2e/')
-    )
-  );
-  
-  if (!hasChanges) {
-    process.exit(0);
-  }
-  
-  let counter = 0;
-  try {
-    counter = parseInt(fs.readFileSync(counterFile, 'utf8'), 10) || 0;
-  } catch (e) {
-    // New counter
-  }
-  
-  if (counter >= 2) {
-    console.log('stop-check: limit reached, skipping');
-    fs.writeFileSync(counterFile, '0');
-    process.exit(0);
-  }
-  
-  console.log('stop-check: running typecheck...');
-  const typecheck = spawnSync('npm', ['run', 'typecheck', '--', '--silent'], { 
-    encoding: 'utf8',
-    cwd: rootDir,
-    stdio: ['pipe', 'pipe', 'pipe'],
-    timeout: 120000
-  });
-  
-  if (typecheck.status !== 0) {
-    const lines = (typecheck.stderr || typecheck.stdout).toString().split('\n').slice(-60);
-    console.error('typecheck failed:\n' + lines.join('\n'));
-    fs.writeFileSync(counterFile, String(counter + 1));
-    process.exit(1);
-  }
-  
-  console.log('stop-check: running tests...');
-  const test = spawnSync('npm', ['test', '--', '--silent'], { 
-    encoding: 'utf8',
-    cwd: rootDir,
-    stdio: ['pipe', 'pipe', 'pipe'],
-    timeout: 120000
-  });
-  
-  if (test.status !== 0) {
-    const lines = (test.stderr || test.stdout).toString().split('\n').slice(-60);
-    console.error('tests failed:\n' + lines.join('\n'));
-    fs.writeFileSync(counterFile, String(counter + 1));
-    process.exit(1);
-  }
-  
-  console.log('stop-check: typecheck ok, tests passed');
-  fs.writeFileSync(counterFile, '0');
-  process.exit(0);
-} catch (e) {
-  console.error('stop-check error: ' + e.message);
-  process.exit(1);
 }

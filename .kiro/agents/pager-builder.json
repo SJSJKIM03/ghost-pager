@@ -1,77 +1,53 @@
 {
   "name": "pager-builder",
-  "description": "Implementation agent for spec tasks",
+  "description": "Implements Ghost Pager spec tasks from .kiro/specs/ghost-pager/tasks.md: code, property tests, typecheck and tests green.",
   "prompt": "file://./prompts/pager-builder.md",
   "tools": ["read", "write", "shell"],
-  "resources": ["file://.kiro/steering/**/*.md"],
+  "resources": [
+    "file://.kiro/specs/ghost-pager/requirements.md",
+    "file://.kiro/specs/ghost-pager/design.md"
+  ],
   "permissions": {
     "rules": [
+      { "capability": "fs_read", "match": ["./**"], "effect": "allow" },
       {
-        "type": "shell",
-        "allow": [
-          "npm *",
-          "npx vitest *",
-          "npx tsc *",
-          "npx playwright *",
-          "node *",
-          "git status*",
-          "git diff*",
-          "git log*",
-          "ls *",
-          "cat *",
-          "head *",
-          "tail *",
-          "wc *",
-          "mkdir *"
+        "capability": "fs_write",
+        "match": [
+          "app/**", "server/**", "shared/**", "e2e/**", "scripts/**", "docs/**",
+          "package.json", "package-lock.json", "tsconfig*.json",
+          "vite.config.ts", "vitest.config.ts", "playwright.config.ts",
+          "Dockerfile", ".dockerignore", "README.md",
+          ".kiro/specs/ghost-pager/tasks.md"
         ],
-        "deny": [
-          "sudo *",
-          "docker *",
-          "ssh *",
-          "scp *",
-          "curl *",
-          "wget *",
-          "git push*",
-          "git remote*",
-          "git config*",
-          "git reset --hard*",
-          "kiro-cli *",
-          "npm publish*"
-        ]
+        "effect": "allow"
       },
       {
-        "type": "fs_write",
-        "allow": [
-          "app/**",
-          "server/**",
-          "shared/**",
-          "e2e/**",
-          "scripts/**",
-          "docs/**",
-          "package.json",
-          "package-lock.json",
-          "tsconfig*.json",
-          "vite.config.ts",
-          "vitest.config.ts",
-          "playwright.config.ts",
-          "Dockerfile",
-          ".dockerignore",
-          "README.md",
-          ".kiro/specs/ghost-pager/tasks.md",
-          ".kiro/settings/**",
-          ".kiro/hooks/**"
+        "capability": "fs_write",
+        "match": [
+          "**/.env", "**/.env.*", "**/*.pem", "**/*.key", "server/data/**", ".git/**",
+          "docs/KIRO_LOG.md", ".gitignore", ".kiro/steering/**", ".kiro/agents/**",
+          ".kiro/hooks/**", ".kiro/settings/**", "shared/codebook/codebook.json"
         ],
-        "deny": [
-          "**/.env",
-          "**/.env.*",
-          "**/*.pem",
-          "**/*.key",
-          "server/data/**",
-          ".git/**",
-          "docs/KIRO_LOG.md",
-          ".kiro/steering/**",
-          ".kiro/agents/**"
-        ]
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm *", "npx vitest *", "npx tsc *", "npx playwright *", "npx vite *", "npx esbuild *",
+          "node *", "git status*", "git diff*", "git log*", "git ls-files*",
+          "ls *", "ls", "cat *", "head *", "tail *", "wc *", "grep *", "sort *", "diff *",
+          "pwd", "echo *", "mkdir *", "touch *", "cp *", "mv *", "rm *", "cd *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "sudo *", "docker *", "ssh *", "scp *", "rsync *", "curl *", "wget *",
+          "git push*", "git remote*", "git config*", "git reset*", "git clean*", "git commit*",
+          "kiro-cli *", "npm publish*", "npm login*", "npm token*", "chmod *", "chown *"
+        ],
+        "effect": "deny"
       }
     ]
   }
