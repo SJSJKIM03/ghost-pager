@@ -89,6 +89,20 @@ test('vanity number: free → yours, taken → clear error (1.5–1.7)', async (
   await other.close()
 })
 
+test('reload: the pager stays yours, POWER reconnects to the same number (5.4, 5.6, 5.12)', async ({ page }) => {
+  await page.goto('/')
+  const number = await powerOn(page)
+  await page.reload()
+  // Off again after a reload (no socket or audio before POWER), but it says which pager comes back.
+  await expect(page.locator('#power-panel')).toBeVisible()
+  await expect(page.locator('#live-panel')).toBeHidden()
+  await expect(page.locator('.power-hint')).toContainText(number)
+  await expect(page.locator('.vanity')).toBeHidden()
+  expect(await powerOn(page)).toBe(number)
+  // The ghost welcome is delivered exactly once, live or from the inbox.
+  await expect(page.locator('#inbox li.page.from-ghost')).toHaveCount(1, { timeout: 5_000 })
+})
+
 test('paging an unknown number shows an error (2.7)', async ({ page }) => {
   await page.goto('/')
   await powerOn(page)

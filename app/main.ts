@@ -224,6 +224,23 @@ function showOff(sub = 'POWER OFF'): void {
   destroyBtn.hidden = true
   lcd.show('', sub)
   inbox.clear()
+  renderPowerHint()
+}
+
+/**
+ * A returning user (token already in this slot) gets the same number back on POWER (5.12), so the
+ * power panel says so and hides the vanity picker, which only applies to a brand-new pager.
+ * Nothing is connected or unlocked here: POWER is still required (5.4).
+ */
+function renderPowerHint(): void {
+  const hasToken = !!store.getToken()
+  const stored = hasToken ? store.getPagerNumber() : null
+  $('.power-hint').textContent = !hasToken
+    ? 'Tap POWER to get your own pager number. No sign-up.'
+    : stored
+      ? `Welcome back. Tap POWER to switch ${formatPagerNumber(stored)} back on. Same number; pages that arrived meanwhile are waiting.`
+      : 'Welcome back. Tap POWER to switch your pager back on.'
+  $<HTMLDetailsElement>('.vanity').hidden = hasToken
 }
 
 const vanityInput = $<HTMLInputElement>('#vanity')
