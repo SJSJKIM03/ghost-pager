@@ -126,7 +126,9 @@ export function validateCodebook(data: unknown): Codebook {
       if (typeof sourceId !== 'string') {
         throw new Error(`Codebook.entries[${i}].sources[${j}] must be a string`)
       }
-      if (!(sourceId in sources)) {
+      // Own keys only: `in` also sees Object.prototype, so fast-check's generated source id
+      // "valueOf" was accepted as a known source (Property 15 counterexample, KIRO_LOG).
+      if (!Object.hasOwn(sources, sourceId)) {
         throw new Error(`Codebook.entries[${i}].sources[${j}] references unknown source: "${sourceId}"`)
       }
     }

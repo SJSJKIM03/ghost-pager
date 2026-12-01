@@ -244,6 +244,13 @@ the difference in `/usage` before and after: 35.93 of 50 used after this run.)
     cheap). Property 13 had `numRuns: 50` (steering requires ≥ 200) and lacked the
     "11 at one instant → exactly 10, retry succeeds" case; both fixed.
   - Result: 56 tests (55 pass + the documented expected failure), typecheck clean.
+- **PBT finding after the fast-check 4 upgrade (Hand fix):** Property 15 ("validateCodebook
+  throws on an unresolved source id") started failing with the counterexample
+  **`["valueOf"]`**. Kiro's validator checked `sourceId in sources`, and `in` also sees
+  `Object.prototype` — so an entry citing a source called `valueOf` (or `toString`,
+  `constructor`…) passed validation. fast-check 4 deliberately mixes such prototype keys into
+  generated strings; fast-check 3 had not produced one. Fixed with `Object.hasOwn`, and the
+  repository's Node validator (`scripts/validate-codebook.mjs`) already used `Object.hasOwn`.
 - **Lesson / budget:** two cheap-model sessions (008 + 010) cost ≈ 15 credits — more than
   all spec work. From here Kiro gets short, file-specific sessions with an explicit tool-call
   budget, and Hermès writes glue code by hand when that is cheaper (logged as Hand).
