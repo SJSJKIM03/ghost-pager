@@ -303,11 +303,11 @@ Implementation covers 19 top-level tasks organized into two build phases: a serv
     - Files: `app/sw.ts`
     - _Requirements: 7.2, 7.3_
 
-- [ ] 17. Playwright E2E Tests
-  - [ ] 17.1 Configure Playwright in `playwright.config.ts`: `webServer` starts `dist/server/main.js` on a free port with `TEST_SQLITE=:memory:`, relaxed rate-limit env vars, `PW_CHROMIUM_PATH` for system Chrome.
+- [x] 17. Playwright E2E Tests
+  - [x] 17.1 Configure Playwright in `playwright.config.ts`: `webServer` starts `dist/server/main.js` on a free port with `TEST_SQLITE=:memory:`, relaxed rate-limit env vars, `PW_CHROMIUM_PATH` for system Chrome.
     - Files: `playwright.config.ts`
     - _Requirements: none_
-  - [ ] 17.2 Write `e2e/full-flow.test.ts` with two browser contexts in one test: (1) first visit assigns pager number instantly; (2) ghost welcome arrives within 5 s; (3) "Open a second pager" opens `?slot=2` with pre-filled address book; (4) send `8282` from slot 2, slot 1 receives with backlight; (5) tap `8282` chip, codebook entry opens; (6) PWA installability prompt visible; (7) keyboard-accessible keypad; (8) aria-live announcement on receipt; (9) unknown recipient shows error; (10) destroy pager returns to pre-power-on state.
+  - [x] 17.2 Write `e2e/full-flow.test.ts` with two browser contexts in one test: (1) first visit assigns pager number instantly; (2) ghost welcome arrives within 5 s; (3) "Open a second pager" opens `?slot=2` with pre-filled address book; (4) send `8282` from slot 2, slot 1 receives with backlight; (5) tap `8282` chip, codebook entry opens; (6) PWA installability prompt visible; (7) keyboard-accessible keypad; (8) aria-live announcement on receipt; (9) unknown recipient shows error; (10) destroy pager returns to pre-power-on state.
     - Files: `e2e/full-flow.test.ts`
     - _Requirements: 1.1, 2.7, 4.3, 5.4, 5.6, 6.1, 6.4, 6.5, 7.5, 8.12, 9.1, 9.2_
 

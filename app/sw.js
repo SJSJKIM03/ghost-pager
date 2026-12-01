@@ -35,8 +35,11 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname === '/ws' || url.pathname === '/healthz') return
 
   if (req.mode === 'navigate') {
+    // Offline: every navigation (/, /?slot=2, deep links) gets the cached app shell.
+    // The shell is precached as "/" — Vite emits index.html after the precache list is built,
+    // so "/index.html" is not in it (an E2E test caught the old lookup failing offline).
     event.respondWith(
-      fetch(req).catch(() => caches.match('/index.html', { cacheName: CACHE }).then((hit) => hit || Response.error())),
+      fetch(req).catch(() => caches.match('/', { cacheName: CACHE }).then((hit) => hit || Response.error())),
     )
     return
   }
