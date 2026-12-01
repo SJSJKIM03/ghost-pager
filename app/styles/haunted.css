@@ -1,0 +1,136 @@
+/* Haunted effects: idle phosphor flicker, ghost static, glitch burst, backlight glow, fog.
+   Every animation is disabled under prefers-reduced-motion (steering: ui-haunted.md). */
+
+@keyframes phosphor-flicker {
+  0%, 100% { opacity: 1; }
+  7% { opacity: 0.93; }
+  9% { opacity: 1; }
+  48% { opacity: 0.97; }
+  50% { opacity: 0.9; }
+  52% { opacity: 1; }
+  83% { opacity: 0.95; }
+}
+
+@keyframes static-drift {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 120px, 37px 0; }
+}
+
+@keyframes glitch-burst {
+  0% { transform: translate(0, 0) skewX(0); filter: none; }
+  15% { transform: translate(-3px, 1px) skewX(-6deg); filter: brightness(1.8) hue-rotate(40deg); }
+  30% { transform: translate(4px, -1px) skewX(5deg); filter: brightness(0.6); }
+  45% { transform: translate(-2px, 0) skewX(-2deg); filter: brightness(1.6); }
+  60% { transform: translate(2px, 1px) skewX(3deg); filter: contrast(1.6); }
+  80% { transform: translate(-1px, 0); filter: brightness(1.2); }
+  100% { transform: translate(0, 0) skewX(0); filter: none; }
+}
+
+@keyframes backlight-in {
+  from { box-shadow: inset 0 2px 10px #000000c0, inset 0 0 0 1px #1b3a20, 0 0 0 0 #39ff6a00; }
+  to { box-shadow: inset 0 2px 10px #00000060, inset 0 0 0 1px #2c6a38, 0 0 34px 4px #39ff6a55; }
+}
+
+@keyframes marquee {
+  from { transform: translateX(var(--marquee-from, 100%)); }
+  to { transform: translateX(var(--marquee-to, -100%)); }
+}
+
+@keyframes fog-drift {
+  0% { transform: translate3d(-4%, 0, 0) scale(1); opacity: 0.5; }
+  50% { transform: translate3d(3%, -2%, 0) scale(1.05); opacity: 0.75; }
+  100% { transform: translate3d(-4%, 0, 0) scale(1); opacity: 0.5; }
+}
+
+@keyframes power-pulse {
+  0%, 100% { box-shadow: 0 0 0 6px #102914, 0 0 30px #39ff6a77, inset 0 -6px 12px #0b5a2366; }
+  50% { box-shadow: 0 0 0 6px #102914, 0 0 56px #39ff6acc, inset 0 -6px 12px #0b5a2366; }
+}
+
+@keyframes led-blink {
+  0%, 60%, 100% { opacity: 1; }
+  70%, 90% { opacity: 0.2; }
+}
+
+/* idle flicker on the LCD while powered on */
+.device[data-state='on'] .lcd.flicker .lcd-text {
+  animation: phosphor-flicker 4.7s infinite steps(1, end);
+}
+
+/* ghost static: scanlines + drifting noise, very low opacity */
+.lcd-static {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg, #00000033 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #39ff6a08 0 1px, transparent 1px 4px);
+  mix-blend-mode: multiply;
+  opacity: 0.8;
+}
+.device[data-state='on'] .lcd-static {
+  animation: static-drift 1.6s linear infinite;
+}
+
+/* page arrival */
+.lcd.glitch {
+  animation: glitch-burst 300ms steps(6, end) 1;
+}
+.lcd.backlight {
+  animation: backlight-in 600ms ease-out forwards;
+  background: linear-gradient(180deg, #13361a 0%, #0c2410 100%);
+}
+.lcd-text.scrolling {
+  animation: marquee var(--marquee-duration, 6s) linear 1 forwards;
+}
+
+.btn-power {
+  animation: power-pulse 2.4s ease-in-out infinite;
+}
+.device[data-state='on'] .device-led.blink {
+  animation: led-blink 1.2s ease-in-out 3;
+}
+
+/* drifting fog behind everything */
+.fog {
+  position: fixed;
+  inset: -20%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 30% at 20% 30%, #c084fc14 0%, transparent 70%),
+    radial-gradient(35% 25% at 80% 70%, #39ff6a0f 0%, transparent 70%),
+    radial-gradient(30% 20% at 60% 20%, #ffffff08 0%, transparent 70%);
+  animation: fog-drift 24s ease-in-out infinite;
+}
+
+/* a page from the ghost line gets a spectral accent on the device */
+.device.haunted {
+  box-shadow:
+    inset 0 1px 0 #3a3a44,
+    inset 0 -6px 14px #00000080,
+    0 24px 60px #000000b0,
+    0 0 50px #c084fc55,
+    0 0 0 1px #c084fc55;
+  transition: box-shadow 0.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .lcd.backlight {
+    box-shadow: inset 0 2px 10px #00000060, inset 0 0 0 1px #2c6a38, 0 0 34px 4px #39ff6a55;
+  }
+  .lcd-text.scrolling {
+    transform: none;
+    white-space: normal;
+  }
+  .fog {
+    display: none;
+  }
+}

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ghost Pager 8282 — 삐삐, back from the dead</title>
+    <meta name="description" content="A calm, digits-only messenger: the 1990s Korean pager (삐삐) resurrected. Page 8282, get 1004 back." />
+    <meta name="theme-color" content="#1a1a1f" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/DSEG7Classic-Bold.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <div class="fog" aria-hidden="true"></div>
+
+    <header class="masthead">
+      <div class="brand">
+        <h1>Ghost Pager <span class="brand-num">8282</span></h1>
+        <p class="tagline"><span lang="ko">삐삐</span> · a calm messenger from 1997 · digits only</p>
+      </div>
+      <div class="masthead-actions">
+        <button type="button" id="second-pager" class="btn btn-accent" hidden>
+          <span aria-hidden="true">＋</span> Open a second pager
+        </button>
+        <button type="button" id="mute" class="btn btn-icon" aria-pressed="false" title="Mute beeps">
+          <span class="mute-on" aria-hidden="true">♪</span><span class="mute-off" aria-hidden="true">✕</span>
+          <span class="sr-only">Mute beeps</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="offline" class="banner banner-warn" role="status" hidden>
+      Offline — sending and receiving requires a network connection.
+    </div>
+
+    <main class="layout">
+      <!-- The pager device -->
+      <section class="device-wrap" aria-label="Your pager">
+        <div class="device" id="device" data-state="off">
+          <div class="device-clip" aria-hidden="true"></div>
+          <div class="device-top">
+            <span class="device-model" aria-hidden="true">GP-8282</span>
+            <span class="device-slot" id="slot-badge"></span>
+            <span class="device-led" id="led" aria-hidden="true"></span>
+          </div>
+
+          <div class="lcd" id="lcd">
+            <div class="lcd-status" aria-hidden="true">
+              <span class="lcd-icon" id="lcd-bell">▲</span>
+              <span class="lcd-icon" id="lcd-signal">▮▮▮</span>
+              <span class="lcd-clock" id="lcd-clock">--:--</span>
+            </div>
+            <div class="lcd-line">
+              <span class="lcd-ghost" aria-hidden="true">88888888888888</span>
+              <span class="lcd-text" id="lcd-text" aria-hidden="true"></span>
+            </div>
+            <div class="lcd-sub" id="lcd-sub" aria-hidden="true">POWER OFF</div>
+            <div class="lcd-static" aria-hidden="true"></div>
+          </div>
+
+          <div class="power-panel" id="power-panel">
+            <button type="button" id="power" class="btn-power">
+              <span class="power-glyph" aria-hidden="true">⏻</span>
+              <span>POWER</span>
+            </button>
+            <p class="power-hint">Tap POWER to get your own pager number. No sign-up.</p>
+          </div>
+
+          <div class="live-panel" id="live-panel" hidden>
+            <div class="my-number">
+              <span class="label">My number</span>
+              <output id="my-number" class="number">012-····-····</output>
+              <button type="button" id="copy-number" class="btn btn-small">Copy</button>
+            </div>
+
+            <form id="send-form" class="send-form" novalidate>
+              <label class="field">
+                <span class="label">To</span>
+                <input id="to" name="to" class="input" inputmode="numeric" autocomplete="off"
+                  placeholder="012-XXXX-XXXX" list="address-book" maxlength="15"
+                  aria-describedby="to-help" />
+                <datalist id="address-book"></datalist>
+              </label>
+              <p id="to-help" class="help">Try the ghost line <button type="button" class="link" id="use-ghost">012-1997-1031</button></p>
+
+              <div class="field">
+                <span class="label" id="msg-label">Message</span>
+                <output id="message" class="message" aria-labelledby="msg-label" aria-live="off"></output>
+                <span class="counter" id="counter">0/20</span>
+              </div>
+
+              <div class="keypad" id="keypad" role="group" aria-label="Keypad">
+                <button type="button" class="key" data-key="1" aria-label="1">1</button>
+                <button type="button" class="key" data-key="2" aria-label="2">2</button>
+                <button type="button" class="key" data-key="3" aria-label="3">3</button>
+                <button type="button" class="key" data-key="4" aria-label="4">4</button>
+                <button type="button" class="key" data-key="5" aria-label="5">5</button>
+                <button type="button" class="key" data-key="6" aria-label="6">6</button>
+                <button type="button" class="key" data-key="7" aria-label="7">7</button>
+                <button type="button" class="key" data-key="8" aria-label="8">8</button>
+                <button type="button" class="key" data-key="9" aria-label="9">9</button>
+                <button type="button" class="key key-sym" data-key="*" aria-label="star">*</button>
+                <button type="button" class="key" data-key="0" aria-label="0">0</button>
+                <button type="button" class="key key-sym" data-key="#" aria-label="hash">#</button>
+                <button type="submit" class="key key-send" id="send" aria-label="Send page">SEND</button>
+                <button type="button" class="key key-clear" id="clear" aria-label="Clear (hold to clear all)">CLR</button>
+              </div>
+
+              <label class="toggle">
+                <input type="checkbox" id="attach" checked />
+                <span>Attach my number as the callback</span>
+              </label>
+              <p class="form-status" id="form-status" role="status"></p>
+            </form>
+          </div>
+        </div>
+        <p class="privacy">No accounts · digits only · pages vanish after 7 days · no trackers</p>
+      </section>
+
+      <!-- Inbox and codebook -->
+      <section class="side" aria-label="Pages and codebook">
+        <div class="panel">
+          <h2 class="panel-title">Inbox <span class="count" id="inbox-count"></span></h2>
+          <ol class="inbox" id="inbox" aria-label="Received pages"></ol>
+          <p class="empty" id="inbox-empty">No pages yet. Power on, and someone from 1997 may call.</p>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">Compose by feeling</h2>
+          <div class="moods" id="moods" role="group" aria-label="Moods"></div>
+          <ul class="mood-codes" id="mood-codes" aria-live="polite"></ul>
+        </div>
+
+        <details class="panel about">
+          <summary class="panel-title">What is this?</summary>
+          <p>In 1990s Korea about fifteen million people carried a <span lang="ko">삐삐</span> (pager).
+            With only digits, they invented a language: <b>8282</b> sounds like
+            <span lang="ko">빨리빨리</span> (“hurry”), <b>1004</b> reads <span lang="ko">천사</span> (“angel”).
+            Ghost Pager brings it back as a calm messenger: digits only, 20 characters, no read receipts,
+            no typing indicators, no feed. You page; they decide when to call back.</p>
+          <p>Tap a highlighted code in any page to see what it meant, why, and where that comes from.</p>
+          <button type="button" id="destroy" class="btn btn-danger btn-small" hidden>Destroy this pager</button>
+        </details>
+      </section>
+    </main>
+
+    <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <dialog id="entry-sheet" class="sheet" aria-labelledby="sheet-code">
+      <form method="dialog" class="sheet-close-form">
+        <button class="btn btn-icon sheet-close" aria-label="Close">✕</button>
+      </form>
+      <div class="sheet-body" id="sheet-body"></div>
+    </dialog>
+
+    <noscript><p class="banner banner-warn">Ghost Pager needs JavaScript to receive pages.</p></noscript>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
