@@ -226,6 +226,7 @@ function showOff(sub = 'POWER OFF'): void {
   inbox.clear()
 }
 
+const vanityInput = $<HTMLInputElement>('#vanity')
 const session = new PagerSession(store, api, {
   onConnecting: () => {
     device.dataset.state = 'connecting'
@@ -233,6 +234,8 @@ const session = new PagerSession(store, api, {
   },
   onRegistered: (number) => {
     lcd.show(number.slice(3), 'NEW NUMBER')
+    vanityInput.value = ''
+    $<HTMLDetailsElement>('.vanity').open = false
   },
   onError: (message) => {
     device.dataset.state = 'off'
@@ -241,7 +244,7 @@ const session = new PagerSession(store, api, {
     setStatus(message, 'err')
     $('.power-hint').textContent = message
   },
-})
+}, () => vanityInput.value)
 
 session.socket.addEventListener('ready', (ev) => {
   const { pagerNumber, pages } = (ev as CustomEvent<ReadyEvent>).detail

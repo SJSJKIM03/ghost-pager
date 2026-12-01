@@ -70,6 +70,25 @@ test('judge flow: number, ghost page, second pager, 8282, decode', async ({ page
   expect(errors).toEqual([])
 })
 
+test('vanity number: free → yours, taken → clear error (1.5–1.7)', async ({ page, browser }, testInfo) => {
+  // Each project (desktop/mobile) shares one server, so use a different number per project.
+  const digits = testInfo.project.name === 'mobile' ? '50508283' : '50508282'
+  const pretty = `012-${digits.slice(0, 4)}-${digits.slice(4)}`
+  await page.goto('/')
+  await page.locator('.vanity summary').click()
+  await page.locator('#vanity').fill(`${digits.slice(0, 4)}-${digits.slice(4)}`)
+  expect(await powerOn(page)).toBe(pretty)
+
+  const other = await browser.newPage()
+  await other.goto(page.url())
+  await other.locator('.vanity summary').click()
+  await other.locator('#vanity').fill(digits)
+  await other.locator('#power').click()
+  await expect(other.locator('.power-hint')).toContainText('That number is taken')
+  await expect(other.locator('#live-panel')).toBeHidden()
+  await other.close()
+})
+
 test('paging an unknown number shows an error (2.7)', async ({ page }) => {
   await page.goto('/')
   await powerOn(page)

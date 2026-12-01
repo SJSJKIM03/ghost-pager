@@ -66,6 +66,15 @@
               <span>POWER</span>
             </button>
             <p class="power-hint">Tap POWER to get your own pager number. No sign-up.</p>
+            <details class="vanity">
+              <summary>Pick your own number (optional)</summary>
+              <label class="field">
+                <span class="label">012 –</span>
+                <input id="vanity" class="input" inputmode="numeric" autocomplete="off"
+                  maxlength="9" placeholder="8 digits, e.g. 5050-8282" aria-describedby="vanity-help" />
+              </label>
+              <p id="vanity-help" class="help">If nobody has it yet, it is yours. Leave it empty for a random number.</p>
+            </details>
           </div>
 
           <div class="live-panel" id="live-panel" hidden>

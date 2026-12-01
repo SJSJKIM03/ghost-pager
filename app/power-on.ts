@@ -22,6 +22,8 @@ export class PagerSession {
     private readonly store: SlotStore,
     private readonly api: Api,
     private readonly events: SessionEvents,
+    /** Optional vanity digits typed before POWER (requirements 1.5–1.7). */
+    private readonly getVanity: () => string = () => '',
   ) {
     this.socket = new PagerSocket(() => this.store.getToken())
     this.socket.addEventListener('slot-expired', () => void this.recoverExpired())
@@ -44,7 +46,9 @@ export class PagerSession {
   }
 
   private async register(): Promise<void> {
-    const { pagerNumber, token } = await this.api.register()
+    // A re-registration after expiry (4001) always takes a random number.
+    const vanity = this.reRegistered ? '' : this.getVanity().replace(/\D/g, '')
+    const { pagerNumber, token } = await this.api.register(vanity || undefined)
     this.store.setToken(token)
     this.store.setPagerNumber(pagerNumber)
     this.events.onRegistered(pagerNumber)
@@ -74,6 +78,8 @@ export class PagerSession {
 export function describe(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 0) return 'No network. Check your connection.'
+    if (err.status === 409) return 'That number is taken. Try another one, or leave it empty for a random number.'
+    if (err.status === 400) return 'A pager number has 8 digits after 012.'
     if (err.status === 429) {
       const s = err.retryAfterMs ? Math.ceil(err.retryAfterMs / 1000) : null
       return s ? `Too many new pagers from this network. Try again in ${s}s.` : 'Too many requests. Try again soon.'

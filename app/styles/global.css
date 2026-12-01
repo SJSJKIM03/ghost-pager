@@ -998,3 +998,26 @@ details.panel.about[open] {
   letter-spacing: 0.04em;
 }
 
+/* optional vanity number on the power panel */
+.vanity {
+  margin-top: 12px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ghost-text-dim);
+}
+.vanity > summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vanity[open] > summary {
+  margin-bottom: 6px;
+}
+.vanity .field {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
