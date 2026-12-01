@@ -361,3 +361,28 @@ Record: [docs/kiro-runs/012-dockerfile.md](kiro-runs/012-dockerfile.md).
 - `docker build` OK (264 MB). The container runs on the server (`deploy/compose.server.yml`),
   healthy, 72 MB of 256 MB.
 
+## 2026-12-01 21:08 — run 013 · exploratory QA with Playwright MCP · `--agent ghost-qa --model qwen3-coder-next` · 2.40 credits
+
+Record: [docs/kiro-runs/013-ghost-qa-explore.md](kiro-runs/013-ghost-qa-explore.md).
+Report (as written by Kiro): [docs/QA_REPORT.md](QA_REPORT.md); its screenshots were copied to
+[docs/qa/run-013/](qa/run-013/) (the MCP output folder is git-ignored).
+
+- **Prompt:** the judge flow (power on → ghost page → second pager → send 8282 → receive →
+  decode → keyboard only → 320 px → console), against a local production build, ≤ 30 tool calls.
+- **Kiro:** drove system Chrome through the Playwright MCP server (`.kiro/settings/mcp.json`):
+  `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_press_key`,
+  `browser_evaluate`, `browser_take_screenshot`, `browser_console_messages`, two tabs. 79 tool
+  events (the budget was exceeded again). It verified the full flow, a Tab order that reaches
+  every keypad key and SEND, no horizontal overflow at 320 px, and 0 console errors.
+- **Review of the report:**
+  - It files every passed step as a "minor" finding, so the severity column carries no
+    information.
+  - It sent **`828*128`** where the prompt said 8282, and reported it without noticing the
+    mismatch. The app recorded exactly the keys that were clicked. The agent clicked
+    `browser_snapshot` refs (`e81`, `e75`, …) that went stale after it switched tabs. The keypad
+    has no debounce or other logic that could drop a key. A scripted Playwright run sends 8282
+    and receives 8282. The new E2E test (task 17) asserts the exact payload, so this can no longer
+    pass unnoticed.
+- **Hand:** none to the app. The report is kept as Kiro wrote it, with screenshot paths pointing
+  at the committed copies.
+
