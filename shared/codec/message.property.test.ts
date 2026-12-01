@@ -8,7 +8,7 @@ describe('Property 5: validateMessage accepts exactly the valid charset and leng
   it('accepts 1-20 chars from {0-9, *, #}', () => {
     fc.assert(
       fc.property(
-        fc.stringOf(fc.constantFrom(...'0123456789*#'.split('')), { minLength: 1, maxLength: 20 }),
+        fc.stringMatching(/^[0-9*#]{1,20}$/),
         (input) => {
           expect(validateMessage(input)).toBe(true)
           return true
@@ -22,8 +22,8 @@ describe('Property 5: validateMessage accepts exactly the valid charset and leng
     fc.assert(
       fc.property(
         fc.oneof(
-          fc.stringOf(fc.constantFrom(...'0123456789*#'.split('')), { maxLength: 0 }),
-          fc.stringOf(fc.constantFrom(...'0123456789*#'.split('')), { minLength: 21 }),
+          fc.stringMatching(/^$/),
+          fc.stringMatching(/^[0-9*#]{21,}$/),
           fc.string().filter(s => !/^[0-9*#]+$/.test(s))
         ),
         (input) => {

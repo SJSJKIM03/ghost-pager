@@ -126,8 +126,8 @@ Implementation covers 19 top-level tasks organized into two build phases: a serv
     - **Validates: Requirements 2.11, 2.12, 8.7**
     - Files: `shared/rate-limit/token-bucket.property.test.ts`
     - _Requirements: 2.11, 2.12, 8.7_
-  - [x] 5.4 Write property test for Property 13: Ghost rate-limit bucket never allows more than 10 events per hour.
-    - **Property 13: Ghost rate-limit bucket never allows more than 10 events per hour**
+  - [x] 5.4 Write property test for Property 13: Ghost bucket obeys the token-bucket bound.
+    - **Property 13: Ghost bucket obeys the token-bucket bound**
     - **Validates: Requirements 5.8, 8.7**
     - Files: `shared/rate-limit/token-bucket.property.test.ts`
     - _Requirements: 5.8, 8.7_

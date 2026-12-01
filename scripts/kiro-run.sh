@@ -15,7 +15,9 @@ slug="${1:?usage: kiro-run.sh <slug> [kiro-cli chat flags...] < prompt}"; shift
 
 mkdir -p "$RUNS_RAW" "$REPO/docs/kiro-runs"
 n=$(find "$REPO/docs/kiro-runs" -maxdepth 1 -name '[0-9][0-9][0-9]-*.md' | wc -l)
-num=$(printf '%03d' $((n + 1)))
+num="${KIRO_RUN_NUM:-$(printf '%03d' $((n + 1)))}"
+# Reserve the number now so a parallel run does not take the same one.
+[ -e "$REPO/docs/kiro-runs/$num-$slug.md" ] || echo "(run in progress)" > "$REPO/docs/kiro-runs/$num-$slug.md"
 ts=$(TZ=Asia/Seoul date '+%Y%m%d-%H%M%S')
 base="$RUNS_RAW/$ts-$num-$slug"
 

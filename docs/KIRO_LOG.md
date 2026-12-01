@@ -162,3 +162,88 @@ A five-step self-test to see what actually fires in a headless V3 run with the c
 
 The stream also reported `sandboxStatus: active, backend bubblewrap, network
 common_dependencies, fsMode block` — the sandbox from `sandbox.json` was on.
+
+## 2026-12-01 19:37 — run 008 · tasks 1–5 · `--agent pager-builder --model qwen3-coder-next` · 7.78 credits
+
+Record: [docs/kiro-runs/008-impl-tasks-1-5.md](kiro-runs/008-impl-tasks-1-5.md). Commit `062af7f` is
+Kiro's output as generated.
+
+- **Kiro:** scaffolded the project (package.json, four tsconfig projects, Vite, Vitest with a
+  fast-check seed setup), installed the dependencies inside the sandbox (its first
+  `npm install` listed `node:sqlite` as an npm package and failed; it fixed that itself),
+  and implemented every shared module with unit and property tests: pager-number codec,
+  message validation, codebook types + validator, the two-pass decoder and the token
+  bucket. 35 checkboxes ticked, **55 tests green**, typecheck clean, 79 tool calls.
+- **Cost lesson:** 7.78 credits even on a 0.05× model. The context reached 43 % of 256 K by
+  the end; every turn re-sends it, so cost grows with turns × context. Next sessions are
+  shorter (one or two tasks each) and the agent no longer preloads `requirements.md`.
+- **Review findings (sent back to Kiro in runs 009/010, see below):**
+  - `pager-number.ts` imported `node:crypto` — the shared module would break the browser
+    bundle; also modulo bias and recursion in the random suffix.
+  - Property 7's test skipped the "retry after `retryAfterMs` succeeds" sub-property and only
+    checked the first-to-last window.
+  - Decoder properties 10 and 12 generated `fc.string()` — random Unicode that almost never
+    contains a pager code, so they could not fail.
+  - Old dependency majors (`@fastify/static` ^8 has a high-severity advisory; vitest 2,
+    vite 6, fast-check 3).
+- **PBT finding — the spec was wrong, not the code.** Requirement 5.8 says "10 ghost replies
+  per token per hour" and design Property 13's title says the ghost bucket "never allows more
+  than 10 events per hour", but the design implements every limit as a token bucket. Kiro's
+  test for Property 13 sidestepped this: it used `fc.constant(0)` and checked 11 requests at
+  a single instant, which cannot fail. I had suspected the same flaw I found in Property 7
+  during the design review, so I wrote Property 13 exactly as worded
+  ([`shared/rate-limit/p13-as-specified.property.test.ts`](../shared/rate-limit/p13-as-specified.property.test.ts)).
+  First attempt: it *passed* 500 runs — fast-check's default `size` kept the arrays at about
+  ten elements, so the bucket was never exhausted (a second lesson: generators must be able
+  to reach the boundary). With `minLength: 11`, fast-check failed after 2 runs and shrank to
+  the minimal counterexample **`[0,0,0,0,0,0,0,0,360000,0,0]`** (the test sorts it): ten
+  requests at t = 0 and one six minutes later are all allowed — 11 in one hour. The file stays in the suite as
+  `it.fails`, documenting the counterexample. Requirements 2.11, 2.12, 5.7, 5.8 and design
+  Property 13 were then reworded in token-bucket terms (run 009 tried; done by hand, below).
+
+## 2026-12-01 19:56 — run 009 · spec fix for the rate-limit wording · `--mode spec --model qwen3-coder-next` · stopped
+
+Record: [docs/kiro-runs/009-spec-fix-rate-limits.md](kiro-runs/009-spec-fix-rate-limits.md).
+
+- **Prompt:** the counterexample above and the exact rewording for 2.11, 2.12, 5.7, 5.8,
+  Property 13 and the fast-check strategies of Properties 7, 10, 12.
+- **Kiro:** read the three spec files, then every direct edit failed with "the permission
+  request failed before it was answered". In runs 003–005 the spec files were written by
+  Kiro's built-in spec sub-agents; this time the main agent edited them itself, and writes
+  under `.kiro/specs` ask for approval in an untrusted workspace — no one can approve in a
+  headless run. It then tried `sed` through the shell (not trusted, denied). I stopped the
+  run after 10 tool calls rather than let it loop.
+- **Hand:** made exactly the requested wording changes in `requirements.md`, `design.md`
+  and the sub-task 5.4 title in `tasks.md` (commit message names them).
+
+## 2026-12-01 19:57 — run 010 · review fixes R1–R7 · `--agent pager-builder --model qwen3-coder-next` · ≈7 credits · stopped
+
+Record: [docs/kiro-runs/010-impl-review-fixes-1-5.md](kiro-runs/010-impl-review-fixes-1-5.md).
+(The stream had no final metering event because the run was stopped; the credit figure is
+the difference in `/usage` before and after: 35.93 of 50 used after this run.)
+
+- **Prompt:** the seven review findings from run 008 (R1 browser-safe randomness, R2 backwards
+  clock, R3/R4 real properties for the token bucket, R5 pager-alphabet generators,
+  R6 import attributes, R7 dependency upgrades with `npm audit --omit=dev` = 0).
+- **Kiro:** did R2, R5, R6 and R7 well — upgraded to `@fastify/static` 11, Vite 8, Vitest 5,
+  esbuild 0.28, fast-check 4 (and fixed the fast-check 4 API changes it caused), runtime
+  audit 0 vulnerabilities, typecheck clean. Then it wandered (`npm run build` with no client
+  yet, reading package metadata) and finally **hung**: 3 Vitest workers at 95 % CPU for
+  4 minutes. I stopped the run and the workers after 95 tool calls.
+- **Why it hung — a bug Kiro introduced while fixing R1:** its rejection-sampling loop
+  `do { v = buffer[0] } while (v >= max)` never draws a new random value, so the ~2.2 % of
+  calls whose first draw lands above the limit spin forever. Property 4 calls the generator
+  hundreds of times, so the property test hit it on almost every run: PBT found the bug by
+  never finishing. Unit tests with a few calls would usually have passed.
+- **Hand:**
+  - `generateRandomSuffix`: correct rejection sampling (redraw inside the loop), loop instead
+    of recursion for reserved suffixes.
+  - Properties 7 and 13: Kiro's "every window" check only looked at windows of at most ten
+    allowed events — such a window can never exceed a bound that is at least the capacity, so
+    the check could not fail. Now every pair of allowed timestamps is checked (≤ 70 points,
+    cheap). Property 13 had `numRuns: 50` (steering requires ≥ 200) and lacked the
+    "11 at one instant → exactly 10, retry succeeds" case; both fixed.
+  - Result: 56 tests (55 pass + the documented expected failure), typecheck clean.
+- **Lesson / budget:** two cheap-model sessions (008 + 010) cost ≈ 15 credits — more than
+  all spec work. From here Kiro gets short, file-specific sessions with an explicit tool-call
+  budget, and Hermès writes glue code by hand when that is cheaper (logged as Hand).

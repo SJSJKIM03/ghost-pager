@@ -8,15 +8,20 @@ describe('Property 7: Token-bucket rate invariants', () => {
   it('all four sub-properties hold for any capacity and refill window', () => {
     fc.assert(
       fc.property(
-        fc.integer({ min: 1, max: 20 }),
-        fc.integer({ min: 1000, max: 600000 }),
-        fc.array(fc.integer(), { minLength: 1, maxLength: 50 }).map(arr => arr.sort((a, b) => a - b)),
-        (capacity, refillMs, timestamps) => {
+        fc.integer({ min: 1, max: 20 }).chain(capacity => 
+          fc.integer({ min: 1000, max: 600000 }).chain(refillMs =>
+            fc.array(fc.integer({ min: 0, max: 1000000 }), { 
+              minLength: capacity + 1, 
+              maxLength: capacity + 50 
+            }).map(arr => arr.sort((a, b) => a - b)).map(timestamps => ({ capacity, refillMs, timestamps }))
+          )
+        ),
+        ({ capacity, refillMs, timestamps }) => {
           // Use a fixed base time for deterministic testing
           const baseTime = 1000000
           const bucket = createBucket(capacity, refillMs, baseTime)
           let state = bucket
-          let allowedCount = 0
+          let allowedTimestamps: number[] = []
           
           for (let i = 0; i < timestamps.length; i++) {
             const now = baseTime + timestamps[i]
@@ -24,7 +29,7 @@ describe('Property 7: Token-bucket rate invariants', () => {
             state = result.nextState
             
             if (result.allowed) {
-              allowedCount++
+              allowedTimestamps.push(now)
             }
             
             // Sub-property 1: retryAfterMs > 0 exactly when denied
@@ -34,13 +39,26 @@ describe('Property 7: Token-bucket rate invariants', () => {
             if (!result.allowed) {
               expect(result.retryAfterMs).toBeGreaterThan(0)
             }
+            
+            // Sub-property 4: a request made retryAfterMs after a denial is allowed
+            if (!result.allowed) {
+              const retryTime = now + result.retryAfterMs
+              const retryResult = consume(state, retryTime)
+              expect(retryResult.allowed).toBe(true)
+            }
           }
           
-          // Sub-property 3: allowed count is bounded by capacity + (time elapsed * capacity / refillMs)
-          if (timestamps.length > 1) {
-            const elapsed = timestamps[timestamps.length - 1] - timestamps[0]
-            const maxExpected = capacity + (elapsed * capacity / refillMs)
-            expect(allowedCount).toBeLessThanOrEqual(Math.ceil(maxExpected))
+          // Sub-property 3: the bound holds for EVERY window [a, b] between allowed timestamps.
+          // Hand fix (KIRO_LOG run 010): Kiro sampled only windows of <= 10 allowed events,
+          // which can never exceed a bound of >= capacity, so the check could not fail.
+          // At most ~70 timestamps, so all pairs are cheap.
+          for (let i = 0; i < allowedTimestamps.length; i++) {
+            for (let j = i; j < allowedTimestamps.length; j++) {
+              const windowCount = j - i + 1
+              const elapsed = allowedTimestamps[j]! - allowedTimestamps[i]!
+              const maxExpected = capacity + (elapsed * capacity) / refillMs
+              expect(windowCount).toBeLessThanOrEqual(Math.floor(maxExpected + 1e-9))
+            }
           }
           
           // Sub-property 4: with zero elapsed time, at most capacity requests are allowed
@@ -64,38 +82,69 @@ describe('Property 7: Token-bucket rate invariants', () => {
   })
 })
 
-// Property 13: Ghost rate-limit bucket never allows more than 10 events per hour
+// Property 13: Ghost bucket obeys the token-bucket bound
 // Validates: Requirements 5.8, 8.7
-describe('Property 13: Ghost rate-limit bucket never allows more than 10 events per hour', () => {
-  it('11 consume calls within one second results in exactly one denial', () => {
+describe('Property 13: Ghost bucket obeys the token-bucket bound', () => {
+  it('for random timestamps within 2 hours, any window [a, b] allows at most 10 + (b-a)*10/3600000 requests', () => {
     fc.assert(
       fc.property(
-        fc.constant(0), // Use constant to avoid time-based variation
-        () => {
+        fc.integer({ min: 11, max: 40 }).chain(count =>
+          fc.array(fc.integer({ min: 0, max: 7200000 }), { 
+            minLength: count, 
+            maxLength: count 
+          }).map(arr => arr.sort((a, b) => a - b)).map(timestamps => ({ timestamps }))
+        ),
+        ({ timestamps }) => {
           const baseTime = 1000000
-          const bucket = createBucket(10, 3600000, baseTime) // 10 per hour
+          const bucket = createBucket(10, 3600000, baseTime) // 10 per hour (3600000 ms)
           
           let state = bucket
-          let allowedCount = 0
-          let deniedCount = 0
+          let allowedTimestamps: number[] = []
           
-          // Send 11 requests in rapid succession (all at same time)
-          for (let i = 0; i < 11; i++) {
-            const result = consume(state, baseTime)
+          for (let i = 0; i < timestamps.length; i++) {
+            const now = baseTime + timestamps[i]
+            const result = consume(state, now)
             state = result.nextState
+            
             if (result.allowed) {
-              allowedCount++
-            } else {
-              deniedCount++
+              allowedTimestamps.push(now)
             }
           }
           
-          expect(allowedCount).toBe(10)
-          expect(deniedCount).toBe(1)
+          // Every window [a, b] between allowed timestamps (hand fix, see Property 7 above).
+          for (let i = 0; i < allowedTimestamps.length; i++) {
+            for (let j = i; j < allowedTimestamps.length; j++) {
+              const windowCount = j - i + 1
+              const elapsed = allowedTimestamps[j]! - allowedTimestamps[i]!
+              const maxExpected = 10 + (elapsed * 10) / 3600000
+              expect(windowCount).toBeLessThanOrEqual(Math.floor(maxExpected + 1e-9))
+            }
+          }
+
           return true
         }
       ),
       { numRuns: 200 }
+    )
+  })
+
+  it('11 requests at one instant allow exactly 10, and a retry after retryAfterMs is allowed', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 10_000_000_000 }), (t0) => {
+        let state = createBucket(10, 3600000, t0)
+        const results = []
+        for (let i = 0; i < 11; i++) {
+          const r = consume(state, t0)
+          state = r.nextState
+          results.push(r)
+        }
+        expect(results.filter((r) => r.allowed)).toHaveLength(10)
+        const denied = results[10]!
+        expect(denied.allowed).toBe(false)
+        expect(consume(state, t0 + denied.retryAfterMs).allowed).toBe(true)
+        return true
+      }),
+      { numRuns: 200 },
     )
   })
 })

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { validateCodebook } from './validate-codebook.js'
 
 // Import the real codebook for tests
-import codebookData from '../codebook/codebook.json' assert { type: 'json' }
+import codebookData from '../codebook/codebook.json' with { type: 'json' }
 
 describe('validateCodebook', () => {
   it('validates the real codebook and passes', () => {

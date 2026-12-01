@@ -3,8 +3,6 @@
  * Normalizes, formats, validates pager numbers in 012XXXXXXXX format.
  */
 
-import { randomFillSync } from 'node:crypto'
-
 const GHOST_LINE = '01219971031'
 const RESERVED_SUFFIXES = ['00000000', '11111111', '22222222', '33333333', '44444444', '55555555', '66666666', '77777777', '88888888', '99999999']
 
@@ -61,17 +59,19 @@ export function isReserved(normalized: string): boolean {
  * Uses crypto.getRandomValues internally; callers must still check DB uniqueness.
  */
 export function generateRandomSuffix(): string {
+  // Rejection sampling: 2^32 is not a multiple of 10^8, so values at or above the largest
+  // multiple of 10^8 below 2^32 (4 200 000 000) are redrawn to avoid modulo bias.
+  // Hand fix (KIRO_LOG run 010): Kiro's loop re-read the same buffer without drawing a new
+  // value, so a first draw >= the limit (~2.2 % of calls) looped forever.
+  const RANGE = 100_000_000
+  const LIMIT = Math.floor(0x1_0000_0000 / RANGE) * RANGE
   const buffer = new Uint32Array(1)
-  randomFillSync(buffer)
-  
-  // Generate a random 8-digit number
-  const randomValue = buffer[0] % 100000000
-  const suffix = String(randomValue).padStart(8, '0')
-  
-  // Check if it's reserved; if so, retry
-  if (RESERVED_SUFFIXES.includes(suffix) || suffix === '19971031') {
-    return generateRandomSuffix()
+  for (;;) {
+    globalThis.crypto.getRandomValues(buffer)
+    const value = buffer[0]!
+    if (value >= LIMIT) continue
+    const suffix = String(value % RANGE).padStart(8, '0')
+    if (RESERVED_SUFFIXES.includes(suffix) || suffix === GHOST_LINE.slice(3)) continue
+    return suffix
   }
-  
-  return suffix
 }

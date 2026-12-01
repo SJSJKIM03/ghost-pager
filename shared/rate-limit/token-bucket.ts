@@ -32,8 +32,8 @@ export function createBucket(capacity: number, refillMs: number, now: number = D
  * Returns the decision and the next immutable state; never mutates input.
  */
 export function consume(state: BucketState, now: number): ConsumeResult {
-  // Calculate elapsed time and refill amount
-  const elapsed = now - state.lastRefillMs
+  // Calculate elapsed time, treating backwards clock as zero
+  const elapsed = Math.max(0, now - state.lastRefillMs)
   const refill = (elapsed / state.refillMs) * state.capacity
   const updatedTokens = Math.min(state.capacity, state.tokens + refill)
 

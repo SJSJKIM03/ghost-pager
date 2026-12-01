@@ -134,13 +134,18 @@ number using a retro keypad, so that I can communicate in the 삐삐 style.
 2.10. THE Client SHALL send each Page with the sender's Token in the request so the server
       can authenticate the sender and apply per-token rate limits.
 
-2.11. WHEN a sender token has sent 20 Pages in the current 10-minute window, THE System
-      SHALL reject further send requests from that token with HTTP 429 and a `Retry-After`
-      header. [PBT]
+2.11. THE System SHALL rate-limit sending per sender Token with a token bucket of capacity
+      20, refilled continuously at 20 per 10 minutes (bursts of up to 20 Pages, then about
+      2 per minute). WHEN the sender Token's bucket is empty, THE System SHALL reject the send
+      request with HTTP 429 and a `Retry-After` header. [PBT]
 
-2.12. WHEN a sending IP has sent 60 Pages in the current 10-minute window, THE System
-      SHALL reject further send requests from that IP with HTTP 429 and a `Retry-After`
-      header. [PBT]
+2.12. THE System SHALL rate-limit sending per sending IP with a token bucket of capacity 60,
+      refilled continuously at 60 per 10 minutes. WHEN the sending IP's bucket is empty, THE
+      System SHALL reject the send request with HTTP 429 and a `Retry-After` header. [PBT]
+
+      _Changed 2026-12-01 after a property-based test counterexample: the earlier wording
+      ("N Pages in the current 10-minute window") described a fixed window, which a token
+      bucket does not satisfy (see design Property 13)._
 
 ---
 
@@ -300,11 +305,12 @@ dead technology back to life with atmosphere.
      delay of 3–6 seconds with a Page containing a randomly selected sourced (non-folk)
      Codebook entry code, chosen uniformly and never repeating the most recent ghost reply
      sent to that Pager. The reply Page SHALL include the Ghost line number as its callback.
-     WHEN the Ghost line has already replied 10 times for a given Token in the current hour,
-     THE System SHALL send no further ghost replies for that Token in that hour.
+     WHEN the Token's ghost bucket (5.8) is empty, THE System SHALL send no ghost reply
+     (the Ghost stays silent).
 
-5.8. THE System SHALL enforce a ghost-reply rate limit of 10 replies per Token per hour in
-     memory. [PBT]
+5.8. THE System SHALL rate-limit ghost replies per Token in memory with a token bucket of
+     capacity 10, refilled continuously at 10 per hour (bursts of up to 10 replies, then one
+     every 6 minutes). [PBT]
 
 5.9. WHILE the LCD display is idle, THE Client SHALL apply a low-opacity phosphor flicker
      animation.

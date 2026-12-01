@@ -919,7 +919,7 @@ sequence of request timestamps, the following all hold:
 
 **Validates: Requirements 2.11, 2.12, 8.7**
 
-fast-check strategy: `fc.integer({ min: 1, max: 20 })` for capacity; `fc.integer({ min: 1000, max: 600_000 })` for refillMs; `fc.array(fc.nat(), { minLength: 1, maxLength: 50 }).map(arr => arr.sort((a, b) => a - b))` for sorted timestamp arrays; drive `consume` for each timestamp and verify all four sub-properties.
+fast-check strategy: `fc.integer({ min: 1, max: 20 })` for capacity; `fc.integer({ min: 1000, max: 600_000 })` for refillMs; sorted arrays of non-negative timestamps with `minLength: capacity + 1` (via `fc.chain`; the default `size` would keep arrays too short to exhaust the bucket); drive `consume` for each timestamp and verify all four sub-properties, the bound for every window between allowed timestamps.
 
 ---
 
@@ -955,8 +955,10 @@ fast-check strategy: `fc.array(fc.record({ sentAt: fc.integer() }))` with an arb
 
 **Validates: Requirements 4.10**
 
-fast-check strategy: `fc.string()` biased toward valid codebook codes and separators;
-pass a fixed entry list; iterate over returned matches.
+fast-check strategy: payloads over the pager alphabet `{0-9, *, #}` (length 0–20) and
+code-dense payloads built from codebook codes mixed with random pager characters (plain
+`fc.string()` almost never contains a code); pass the real entry list; iterate over
+returned matches.
 
 ---
 
@@ -979,18 +981,27 @@ fast-check strategy: `fc.array(fc.constantFrom(...entries.map(e => e.code)), { m
 
 **Validates: Requirements 4.12**
 
-fast-check strategy: `fc.string()` biased toward codebook codes; check every pair of matches in the output.
+fast-check strategy: the same pager-alphabet and code-dense payloads as P10; check every pair of matches in the output.
 
 ---
 
-### Property 13: Ghost rate-limit bucket never allows more than 10 events per hour
+### Property 13: Ghost bucket obeys the token-bucket bound
 
-*For any* ghost-reply bucket with capacity 10 and refill window 3 600 000 ms, sending 11
-consume calls within one second results in exactly one denial.
+*For any* non-decreasing sequence of request timestamps against the ghost-reply bucket
+(capacity 10, refill window 3 600 000 ms): the number of allowed requests in any window
+`[a, b]` is at most `10 + (b − a) · 10 / 3 600 000`; 11 requests at one instant allow
+exactly 10; and a retry made `retryAfterMs` after a denial is allowed.
+
+The earlier wording ("never allows more than 10 events per hour") was false for a token
+bucket. fast-check counterexample: ten requests at t = 0 and one at t = 360 000 ms are all
+allowed — 11 within one hour (`shared/rate-limit/p13-as-specified.property.test.ts`, kept as
+`it.fails`). Requirements 2.11, 2.12, 5.7 and 5.8 were reworded in token-bucket terms.
 
 **Validates: Requirements 5.8, 8.7**
 
-fast-check strategy: same as P7 but fixed `capacity = 10, refillMs = 3_600_000`.
+fast-check strategy: same as P7 with fixed `capacity = 10, refillMs = 3_600_000`; 11–40
+timestamps within two hours. Arrays must be longer than the capacity: fast-check's default
+`size` keeps arrays at about ten elements, so a shorter generator never exhausts the bucket.
 
 ---
 

@@ -3,7 +3,7 @@ import { decodeMessage } from './decoder.js'
 import type { CodebookEntry } from './types.js'
 
 // Load the real codebook
-import codebook from '../codebook/codebook.json' assert { type: 'json' }
+import codebook from '../codebook/codebook.json' with { type: 'json' }
 
 // Cast to proper type
 const entries = codebook.entries as CodebookEntry[]
