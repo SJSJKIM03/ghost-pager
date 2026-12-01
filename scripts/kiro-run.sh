@@ -22,6 +22,10 @@ base="$RUNS_RAW/$ts-$num-$slug"
 cat > "$base.prompt.md"
 start=$(date +%s)
 cd "$REPO"
+# The Kiro sandbox (.kiro/settings/sandbox.json) blocks writes outside the workspace,
+# so npm's cache lives inside the repo (git-ignored) instead of ~/.npm.
+export npm_config_cache="$REPO/.npm-cache"
+export PW_CHROMIUM_PATH="${PW_CHROMIUM_PATH:-/usr/bin/google-chrome}"
 kiro-cli chat --v3 --no-interactive --output-format stream-json "$@" \
   < "$base.prompt.md" > "$base.jsonl" 2> "$base.err"
 rc=$?

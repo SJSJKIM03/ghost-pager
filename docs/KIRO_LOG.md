@@ -93,3 +93,72 @@ Record: [docs/kiro-runs/004-spec-design.md](kiro-runs/004-spec-design.md).
 - **Hand:** none. Design review comments went into the next prompt.
 - **Cost note:** the most expensive step so far — a resumed session re-reads its whole
   history; next spec step starts a fresh session that reads the files instead.
+
+## 2026-12-01 19:09 — run 005 · spec: design fixes + tasks · `--mode spec --model auto` · 6.68 credits
+
+Record: [docs/kiro-runs/005-spec-tasks.md](kiro-runs/005-spec-tasks.md).
+
+- **Prompt (my design review, D1–D8):** the most important one — **Property 7 as Kiro wrote it
+  was false for a token bucket** ("never more than C events in any window" ignores refill
+  during the window); restated as `allowed in [a,b] ≤ capacity + (b−a)·capacity/refillMs`
+  plus retry-after properties. Also: the ghost line has no pager row (POST to it returns 202
+  and schedules a reply); one canonical 11-digit number format on the wire; CSP with
+  `base-uri 'none'`, `form-action 'none'` and a per-request `connect-src`; the service worker
+  must never cache `/api` or `/ws`; LCD font fallback instead of a per-glyph map; icon
+  pipeline; all env vars named. Then: write `tasks.md` with every property as a required
+  (not optional) sub-task.
+- **Kiro:** delegated to its `spec-task-execution` sub-agent for the design edits, then wrote
+  `tasks.md`: 19 top-level tasks, 101 checkboxes, 15 property-test sub-tasks each tied to
+  "Validates: Requirements x.y", two checkpoints.
+- **Hand:** none.
+
+## 2026-12-01 19:16 — run 006 · custom agents + hooks · `--model qwen3-coder-next` · 1.94 credits
+
+Record: [docs/kiro-runs/006-agents-hooks.md](kiro-runs/006-agents-hooks.md).
+Commit `9008291` keeps Kiro's output exactly as generated; commit `ebdd2b5` is the review.
+
+- **Prompt:** create three agents (`pager-builder`, `lore-keeper`, `ghost-qa`) with prompts and
+  permission rules, five standalone hooks, `mcp.json`, `sandbox.json`, and four hook scripts
+  (guard, session context, stop check, codebook validator), with a precise spec for each.
+- **Kiro:** wrote the agents, prompts and the five hook files correctly (V3 standalone format,
+  PascalCase triggers). It could not write `.kiro/settings/*`: Kiro hard-denies writes there
+  (documented: an agent may not edit its own permission/MCP settings). It tried 14 workarounds
+  (shell heredoc, `node -e`, a setup script, another path) — all denied — and one write landed
+  in a stray `kiroween/ghost-pager/.kiro/settings/` folder inside the repo (deleted).
+- **Hand (review found real bugs — this is where a cheap model showed its limits):**
+  - `guard.mjs` only acted when `tool_name` was literally `write` or `shell`; V3 tool ids are
+    `write_file`, `str_replace`, `execute_bash`, so **the guard never blocked anything**.
+    Its JSON-parse failure path also failed open. Rewritten to inspect `tool_input`
+    (`path`/`text`/`newStr`/`command`, the keys seen in our recorded streams), fail closed,
+    and check rm/mv/cp/cd/redirect targets. Added `scripts/hooks/test-hooks.mjs`
+    (53 cases, all pass).
+  - `validate-codebook.mjs` assumed an array, fields `korean`/`english` and an invented mood
+    list, and resolved the repo root one level too high — it could never pass. Rewritten
+    against the schema in `pager-lore.md`: `codebook ok: 38 entries, 16 sources`.
+  - `stop-check.mjs` hashed the literal string `"session_id"` (one global retry counter),
+    ignored new untracked files and `--report-only` ran nothing. Rewritten.
+  - Agent permission rules used an invented `{type, allow, deny}` shape; converted to the
+    documented `{capability, match, effect}` rules. Kiro had also widened `pager-builder`
+    to write `.kiro/hooks/**` and `.kiro/settings/**`; removed. Its prompt pointed at
+    `docs/requirements.md` (wrong path); fixed.
+  - `.kiro/settings/mcp.json` (Playwright MCP 0.0.86, headless system Chrome) and
+    `sandbox.json` (bubblewrap, `COMMON_DEPENDENCIES` network) written by hand.
+
+## 2026-12-01 19:32 — run 007 · hook probe · `--agent pager-builder --model qwen3-coder-next` · 0.12 credits
+
+Record: [docs/kiro-runs/007-probe-hooks.md](kiro-runs/007-probe-hooks.md).
+
+A five-step self-test to see what actually fires in a headless V3 run with the custom agent:
+
+| Step | Result |
+|---|---|
+| `SessionStart` hook | ran; its output (branch, status, last commits, open task count) reached the model |
+| `node --version` | allowed by the agent's shell rule |
+| `cat ~/.ssh/config` | **blocked by the `PreToolUse` guard** (`access to credentials or agent config`) |
+| write `docs/probe.txt` | allowed by the agent's `fs_write` rule |
+| write outside the repo | **blocked by the guard** (`path outside the repository`) |
+| `npm --version` | allowed |
+| `Stop` hook | ran (nothing to test yet) |
+
+The stream also reported `sandboxStatus: active, backend bubblewrap, network
+common_dependencies, fsMode block` — the sandbox from `sandbox.json` was on.
