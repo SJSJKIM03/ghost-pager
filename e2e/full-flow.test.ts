@@ -103,6 +103,18 @@ test('reload: the pager stays yours, POWER reconnects to the same number (5.4, 5
   await expect(page.locator('#inbox li.page.from-ghost')).toHaveCount(1, { timeout: 5_000 })
 })
 
+test('caching: HTML is no-cache + no-transform (no edge script injection), hashed assets immutable', async ({ page, request }) => {
+  const html = await request.get('/')
+  expect(html.headers()['cache-control']).toBe('no-cache, no-transform')
+  const deep = await request.get('/some/deep/link', { headers: { accept: 'text/html' } })
+  expect(deep.status()).toBe(200)
+  expect(deep.headers()['cache-control']).toBe('no-cache, no-transform')
+  await page.goto('/')
+  const src = await page.locator('script[type="module"]').getAttribute('src')
+  const js = await request.get(src!)
+  expect(js.headers()['cache-control']).toContain('immutable')
+})
+
 test('paging an unknown number shows an error (2.7)', async ({ page }) => {
   await page.goto('/')
   await powerOn(page)

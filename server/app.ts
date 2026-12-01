@@ -101,6 +101,10 @@ export async function buildApp(o: BuildOptions): Promise<Built> {
           res.header('Cache-Control', 'public, max-age=31536000, immutable')
         } else if (/\.(woff2|png|svg)$/.test(filePath)) {
           res.header('Cache-Control', 'public, max-age=604800')
+        } else if (filePath.endsWith('.html')) {
+          // no-transform: Cloudflare must not inject its analytics beacon or JS-detection script
+          // (both third-party, and both blocked by our CSP, which would log console errors).
+          res.header('Cache-Control', 'no-cache, no-transform')
         } else {
           res.header('Cache-Control', 'no-cache')
         }
@@ -110,7 +114,7 @@ export async function buildApp(o: BuildOptions): Promise<Built> {
     app.setNotFoundHandler((req, reply) => {
       const wantsHtml = (req.headers.accept ?? '').includes('text/html')
       if (req.method === 'GET' && wantsHtml && !req.url.startsWith('/api/') && req.url !== '/ws') {
-        return reply.header('Cache-Control', 'no-cache').sendFile('index.html')
+        return reply.header('Cache-Control', 'no-cache, no-transform').sendFile('index.html')
       }
       return reply.code(404).send({ error: 'not found' })
     })
