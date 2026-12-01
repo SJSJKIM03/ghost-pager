@@ -1,0 +1,33 @@
+# dependencies / build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# runtime data (SQLite lives in a Docker volume in production)
+server/data/
+*.db
+*.db-shm
+*.db-wal
+
+# secrets and local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# test artifacts
+test-results/
+playwright-report/
+blob-report/
+e2e/.artifacts/
+
+# editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+# NOTE: .kiro/ is intentionally NOT ignored. It holds the steering, specs, agents,
+# hooks and MCP settings that document how this project was built with Kiro.

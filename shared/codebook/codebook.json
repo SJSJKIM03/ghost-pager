@@ -1,0 +1,609 @@
+{
+  "version": 1,
+  "updated": "2026-12-01",
+  "sources": {
+    "encykorea-pager": {
+      "title": "무선호출기 (Pager)",
+      "publisher": "Encyclopedia of Korean Culture (한국민족문화대백과사전), Academy of Korean Studies",
+      "url": "https://encykorea.aks.ac.kr/Article/E0019085",
+      "accessed": "2026-12-01"
+    },
+    "khan-2004": {
+      "title": "[점점… 사라지는 것들](6) ‘짧고 굵게’ 통했던 삐삐",
+      "publisher": "Kyunghyang Shinmun (경향신문), 2004-03-07",
+      "url": "https://www.khan.co.kr/article/200403071603191",
+      "accessed": "2026-12-01"
+    },
+    "joongang-1995": {
+      "title": "[지난 신문 보기-1995년 7월 1일 9면] 3040세대 만의 암호 ‘177155400’",
+      "publisher": "JoongAng Ilbo (중앙일보)",
+      "url": "https://www.joongang.co.kr/article/15263884",
+      "accessed": "2026-12-01"
+    },
+    "inews24-2022": {
+      "title": "③ ‘삐삐’ 무선호출기(下)…’012 vs 015’ 경합과 몰락",
+      "publisher": "iNews24 (아이뉴스24), 2022-02-12",
+      "url": "https://www.inews24.com/view/1446756",
+      "accessed": "2026-12-01"
+    },
+    "donga-2015": {
+      "title": "[토요스케치] ‘1010235’ 쿵쾅쿵쾅, 누가 볼까 콩닥콩닥",
+      "publisher": "Dong-A Ilbo (동아일보), 2015-08-01",
+      "url": "https://www.donga.com/news/Culture/article/all/20150801/72816665/1",
+      "accessed": "2026-12-01"
+    },
+    "mk-2023": {
+      "title": "[전문기자 칼럼] 여행과 숫자",
+      "publisher": "Maeil Business Newspaper (매일경제), 2023-10-08",
+      "url": "https://www.mk.co.kr/news/columnists/10845293",
+      "accessed": "2026-12-01"
+    },
+    "esquire-2025": {
+      "title": "태풍상사가 불러온 삐삐 암호의 추억",
+      "publisher": "Esquire Korea (에스콰이어 코리아), 2025-11-19",
+      "url": "https://www.esquirekorea.co.kr/article/1891741",
+      "accessed": "2026-12-01"
+    },
+    "munhwa-2025": {
+      "title": "버스안내양·서정적 노랫말… 지친 삶 달래는 8090 낭만",
+      "publisher": "Munhwa Ilbo (문화일보), 2025-10-14",
+      "url": "https://www.munhwa.com/article/11538996",
+      "accessed": "2026-12-01"
+    },
+    "newspim-2013": {
+      "title": "추억의 삐삐 암호, 추억 돋는 ‘0242’ 지금 뭐할까?",
+      "publisher": "Newspim (뉴스핌), 2013-01-24",
+      "url": "https://www.newspim.com/news/view/20130124000877",
+      "accessed": "2026-12-01"
+    },
+    "tvdaily-2013": {
+      "title": "추억의 삐삐 암호, 5825는 무슨 뜻?",
+      "publisher": "TV Daily (티브이데일리), 2013-01-22",
+      "url": "http://www.tvdaily.co.kr/read.php3?aid=1358814719453798016",
+      "accessed": "2026-12-01"
+    },
+    "kyeonggi-2013": {
+      "title": "추억의 삐삐 암호 “누가 만들었는지 기가 막히네”",
+      "publisher": "Kyeonggi Ilbo (경기일보), 2013-01-24",
+      "url": "https://www.kyeonggi.com/article/201301240492886",
+      "accessed": "2026-12-01"
+    },
+    "dgmbc-2024": {
+      "title": "[백투더투데이] “1010235 열렬히 사모해” 1980년~90년대 삐삐 문화",
+      "publisher": "Daegu MBC (대구MBC), 2024-11-27",
+      "url": "https://dgmbc.com/NewsArticle/623402",
+      "accessed": "2026-12-01"
+    },
+    "topstar-2020": {
+      "title": "‘옥탑방의 문제아들’ 추억의 삐삐 숫자 암호, ‘1177155400’ 뜻은? “I MISS YOU!”",
+      "publisher": "TopStarNews (톱스타뉴스), 2020-12-22, reporting on KBS2",
+      "url": "https://www.topstarnews.net/news/articleView.html?idxno=852458",
+      "accessed": "2026-12-01"
+    },
+    "koreatimes-2010": {
+      "title": "Diehard pagers giving final beep",
+      "publisher": "The Korea Times, 2010-07-14",
+      "url": "https://www.koreatimes.co.kr/business/companies/20100714/diehard-pagers-giving-final-beep",
+      "accessed": "2026-12-01"
+    },
+    "koreatimes-2026": {
+      "title": "[MORNING CALM TALES] ‘Ppi-ppi’: Korea’s brief pager fad in the ’90s",
+      "publisher": "The Korea Times, 2026-07-11",
+      "url": "https://www.koreatimes.co.kr/southkorea/globalcommunity/20260711/morning-calm-tales-ppi-ppi-koreas-brief-pager-fad-in-the-90s",
+      "accessed": "2026-12-01"
+    },
+    "kowiki-486": {
+      "title": "고백하기 좋은 날 (Yoon Ha album; note on ‘비밀번호 486’)",
+      "publisher": "Korean Wikipedia (위키백과)",
+      "url": "https://ko.wikipedia.org/wiki/%EA%B3%A0%EB%B0%B1%ED%95%98%EA%B8%B0_%EC%A2%8B%EC%9D%80_%EB%82%A0",
+      "accessed": "2026-12-01"
+    }
+  },
+  "entries": [
+    {
+      "code": "8282",
+      "ko": "빨리빨리",
+      "en": "Hurry up! Call me back, fast.",
+      "mechanism": "sound",
+      "why": {
+        "en": "Read digit by digit, 8-2-8-2 is pal-i-pal-i, which sounds like ppalli-ppalli, “quickly, quickly”.",
+        "ko": "8·2·8·2를 하나씩 읽으면 ‘팔이팔이’, 소리가 ‘빨리빨리’와 닮았다."
+      },
+      "moods": ["hurry", "urgent"],
+      "status": "sourced",
+      "sources": ["encykorea-pager", "khan-2004", "koreatimes-2010"]
+    },
+    {
+      "code": "1004",
+      "ko": "천사",
+      "en": "Angel. You are my angel.",
+      "mechanism": "sound",
+      "why": {
+        "en": "Read as one number, 1,004 is cheon-sa (“one thousand four”), the same sound as 천사, angel.",
+        "ko": "1004를 한 수로 읽으면 ‘천사(千四)’, 곧 천사(天使)와 소리가 같다."
+      },
+      "moods": ["love", "thanks"],
+      "status": "sourced",
+      "sources": ["encykorea-pager", "inews24-2022", "koreatimes-2026"]
+    },
+    {
+      "code": "486",
+      "ko": "사랑해",
+      "en": "I love you.",
+      "mechanism": "strokes",
+      "why": {
+        "en": "Count the pen strokes of 사 (4), 랑 (8) and 해 (6).",
+        "ko": "‘사랑해’ 세 글자의 획수가 4·8·6이라는 데서 나왔다."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["inews24-2022", "topstar-2020", "kowiki-486"],
+      "note": "By standard stroke order 랑 has 6 strokes; the 8 comes from counting every straight segment of ㄹ on its own. Korean Wikipedia points this out, yet 486 is the version everyone used."
+    },
+    {
+      "code": "7942",
+      "ko": "친구사이",
+      "en": "We are friends. (Just friends.)",
+      "mechanism": "sound",
+      "why": {
+        "en": "7-9-4-2 is chil-gu-sa-i, close to chingu sai, “between friends”.",
+        "ko": "7·9·4·2(칠구사이)가 ‘친구 사이’와 소리가 비슷하다."
+      },
+      "moods": ["friends"],
+      "status": "sourced",
+      "sources": ["khan-2004", "mk-2023"]
+    },
+    {
+      "code": "1010235",
+      "ko": "열렬히 사모해",
+      "en": "I adore you, ardently.",
+      "mechanism": "sound",
+      "why": {
+        "en": "10-10-2-3-5 is yeol-yeol-i-sam-o, which sounds like yeolryeolhi samo, “I passionately adore (you)”.",
+        "ko": "10·10·2·3·5를 ‘열 열 이 삼 오’로 읽으면 ‘열렬히 사모’가 된다."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["khan-2004", "joongang-1995", "donga-2015"]
+    },
+    {
+      "code": "38317",
+      "ko": "사랑 (독일어 LIEBE)",
+      "en": "Love — “LIEBE”, read upside down.",
+      "mechanism": "shape",
+      "why": {
+        "en": "Turn the display upside down and 38317 looks like LIEBE, German for love.",
+        "ko": "거꾸로 뒤집어 보면 독일어로 사랑을 뜻하는 LIEBE처럼 보인다."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["khan-2004", "joongang-1995", "mk-2023"]
+    },
+    {
+      "code": "1212",
+      "ko": "홀짝홀짝 (술 한잔 하자)",
+      "en": "Let’s grab a drink.",
+      "mechanism": "mixed",
+      "why": {
+        "en": "1 is odd (홀) and 2 is even (짝): 홀짝홀짝, which is also the sound of sipping a drink.",
+        "ko": "1은 홀, 2는 짝. ‘홀짝홀짝’은 술을 홀짝이는 소리이기도 하다."
+      },
+      "moods": ["fun"],
+      "status": "sourced",
+      "sources": ["khan-2004", "koreatimes-2010"]
+    },
+    {
+      "code": "337337",
+      "ko": "힘내! (삼삼칠 박수)",
+      "en": "You can do it! (the 3-3-7 cheer clap)",
+      "mechanism": "mixed",
+      "why": {
+        "en": "It copies the rhythm of the 3-3-7 clap (삼삼칠 박수) Koreans use to cheer someone on.",
+        "ko": "응원할 때 치는 삼삼칠 박수의 박자를 숫자로 옮겼다."
+      },
+      "moods": ["cheer"],
+      "status": "sourced",
+      "sources": ["khan-2004", "mk-2023"]
+    },
+    {
+      "code": "0179",
+      "ko": "영원한 친구",
+      "en": "Friends forever.",
+      "mechanism": "sound",
+      "why": {
+        "en": "0-1 (yeong-il) hints at yeongwon, “forever”, and 7-9 (chil-gu) sounds like chingu, “friend”.",
+        "ko": "0·1(영일)은 ‘영원’, 7·9(칠구)는 ‘친구’를 닮은 소리."
+      },
+      "moods": ["friends"],
+      "status": "sourced",
+      "sources": ["inews24-2022", "joongang-1995"]
+    },
+    {
+      "code": "017942",
+      "ko": "영원한 친구 사이",
+      "en": "Friends, forever.",
+      "mechanism": "sound",
+      "why": {
+        "en": "01 for “forever” plus 7942, “between friends”.",
+        "ko": "‘영원’의 01에 ‘친구사이’ 7942를 붙였다."
+      },
+      "moods": ["friends"],
+      "status": "sourced",
+      "sources": ["esquire-2025"]
+    },
+    {
+      "code": "17175",
+      "ko": "일찍일찍 와",
+      "en": "Come early!",
+      "mechanism": "sound",
+      "why": {
+        "en": "1-7-1-7-5 is il-chil-il-chil-o, close to iljjik iljjik wa, “come early, early”.",
+        "ko": "1·7·1·7·5(일칠일칠오)가 ‘일찍일찍 와’로 들린다."
+      },
+      "moods": ["come", "hurry"],
+      "status": "sourced",
+      "sources": ["inews24-2022"]
+    },
+    {
+      "code": "1717",
+      "ko": "일찍 와",
+      "en": "Come early.",
+      "mechanism": "sound",
+      "why": {
+        "en": "1-7-1-7 (il-chil-il-chil) sounds like iljjik iljjik, “early, early”.",
+        "ko": "1·7·1·7(일칠일칠)이 ‘일찍일찍’과 소리가 비슷하다."
+      },
+      "moods": ["come"],
+      "status": "sourced",
+      "sources": ["dgmbc-2024"]
+    },
+    {
+      "code": "827",
+      "ko": "파이팅",
+      "en": "Fighting! (Go for it!)",
+      "mechanism": "sound",
+      "why": {
+        "en": "8-2-7 (pal-i-chil) loosely echoes paiting, the Korean cheer “fighting!”.",
+        "ko": "8·2·7(팔이칠)이 응원 구호 ‘파이팅’과 비슷하게 들린다."
+      },
+      "moods": ["cheer"],
+      "status": "sourced",
+      "sources": ["inews24-2022"]
+    },
+    {
+      "code": "17171771",
+      "ko": "I LOVE YOU",
+      "en": "I love you (I LUV U).",
+      "mechanism": "shape",
+      "why": {
+        "en": "Read upside down on a digital display, the digits were said to look like “I LUV U”.",
+        "ko": "디지털 숫자를 거꾸로 보면 ‘I LUV U’처럼 보인다고 해서 쓰였다."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["joongang-1995", "donga-2015", "munhwa-2025"]
+    },
+    {
+      "code": "177155400",
+      "ko": "I MISS YOU (보고 싶어)",
+      "en": "I miss you.",
+      "mechanism": "shape",
+      "why": {
+        "en": "Spelled with digit shapes: 1 is I, 77 is M, 5 is S, and so on: I MISS YOU.",
+        "ko": "숫자 모양을 알파벳으로 읽는다. 1은 I, 77은 M, 5는 S… I MISS YOU."
+      },
+      "moods": ["miss", "love"],
+      "status": "sourced",
+      "sources": ["joongang-1995"],
+      "note": "A ten-digit variant, 1177155400, appears in a 2020 KBS2 quiz-show segment (topstar-2020)."
+    },
+    {
+      "code": "8255",
+      "ko": "빨리 오오 (빨리 와)",
+      "en": "Come quickly.",
+      "mechanism": "sound",
+      "why": {
+        "en": "8-2-5-5 (pal-i-o-o) sounds like ppalli o-o, “come quickly”.",
+        "ko": "8·2·5·5(팔이오오)가 ‘빨리 오오’로 들린다."
+      },
+      "moods": ["hurry", "come"],
+      "status": "sourced",
+      "sources": ["joongang-1995"]
+    },
+    {
+      "code": "8253",
+      "ko": "빨리 오삼",
+      "en": "Come quickly (playful).",
+      "mechanism": "sound",
+      "why": {
+        "en": "8-2-5-3 (pal-i-o-sam) sounds like ppalli osam, a playful “come quick”.",
+        "ko": "8·2·5·3(팔이오삼)이 ‘빨리 오삼’으로 들린다."
+      },
+      "moods": ["hurry", "come"],
+      "status": "sourced",
+      "sources": ["donga-2015"]
+    },
+    {
+      "code": "1200",
+      "ko": "일이 빵빵 (지금 바빠요)",
+      "en": "Busy right now.",
+      "mechanism": "sound",
+      "why": {
+        "en": "1-2 is il-i, “work”, and zero is nicknamed ppang: il-i ppang-ppang, “my work is piled up”.",
+        "ko": "1·2는 ‘일이’, 0은 ‘빵’. ‘일이 빵빵’, 곧 지금 바쁘다는 뜻."
+      },
+      "moods": ["busy"],
+      "status": "sourced",
+      "sources": ["joongang-1995"]
+    },
+    {
+      "code": "0024",
+      "ko": "영원한 사랑",
+      "en": "Love, forever.",
+      "mechanism": "sound",
+      "why": {
+        "en": "The double zero reads yeong-yeong, “forever and ever”; the code was used to send eternal love.",
+        "ko": "00은 ‘영영’, 영원히. 영원한 사랑을 전할 때 쓰였다."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["joongang-1995"],
+      "note": "The source gives the meaning only; how 2 and 4 were read is not explained."
+    },
+    {
+      "code": "0404",
+      "ko": "영원히 사랑해",
+      "en": "Love you forever.",
+      "mechanism": "sound",
+      "why": {
+        "en": "0 (yeong) for yeongwonhi, “forever”, and 4 (sa) for sarang, “love”, twice.",
+        "ko": "0(영)은 ‘영원히’, 4(사)는 ‘사랑’. 두 번 반복했다."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["topstar-2020", "kyeonggi-2013"]
+    },
+    {
+      "code": "4486",
+      "ko": "죽도록 사랑해",
+      "en": "I love you to death.",
+      "mechanism": "mixed",
+      "why": {
+        "en": "4 (sa) sounds like 死, death, so 4 + 486 is “love you to death”.",
+        "ko": "4(사)는 죽을 사(死). 4와 486(사랑해)을 이어 ‘죽도록 사랑해’."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["esquire-2025"]
+    },
+    {
+      "code": "584486",
+      "ko": "오빠 죽도록 사랑해",
+      "en": "Oppa, I love you to death.",
+      "mechanism": "mixed",
+      "why": {
+        "en": "58 (o-pal) sounds like oppa, then 4486, “love you to death”.",
+        "ko": "58(오팔)은 ‘오빠’, 뒤에 4486(죽도록 사랑해)."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["munhwa-2025"]
+    },
+    {
+      "code": "0027",
+      "ko": "땡땡이 치자",
+      "en": "Let’s skip class.",
+      "mechanism": "mixed",
+      "why": {
+        "en": "00 stands for ttaeng-ttaeng (zeros), 2 for i and 7 (chil) for chija: ttaengttaengi chija, “let’s ditch”.",
+        "ko": "00은 ‘땡땡’, 2는 ‘이’, 7(칠)은 ‘치자’. 땡땡이 치자."
+      },
+      "moods": ["fun"],
+      "status": "sourced",
+      "sources": ["esquire-2025"]
+    },
+    {
+      "code": "1254",
+      "ko": "이리 오소",
+      "en": "Come over here.",
+      "mechanism": "sound",
+      "why": {
+        "en": "1-2-5-4 (il-i-o-sa) sounds like iri oso, “come here”.",
+        "ko": "1·2·5·4(일이오사)가 ‘이리 오소’로 들린다."
+      },
+      "moods": ["come"],
+      "status": "sourced",
+      "sources": ["esquire-2025"]
+    },
+    {
+      "code": "8578",
+      "ko": "바로 출발합니다",
+      "en": "Leaving right now.",
+      "mechanism": "sound",
+      "why": {
+        "en": "8-5 (pal-o) sounds like baro, “right away”, and 7-8 (chil-pal) like chulbal, “departure”.",
+        "ko": "8·5(팔오)는 ‘바로’, 7·8(칠팔)은 ‘출발’."
+      },
+      "moods": ["onmyway"],
+      "status": "sourced",
+      "sources": ["esquire-2025"]
+    },
+    {
+      "code": "7676",
+      "ko": "장소 도착",
+      "en": "I’ve arrived at our spot.",
+      "mechanism": "sound",
+      "why": {
+        "en": "7-6 (chil-yuk) echoes chakryuk, “landing”: touched down at the meeting place.",
+        "ko": "7·6(칠육)이 ‘착륙’과 닮았다. 약속 장소에 도착했다는 뜻."
+      },
+      "moods": ["onmyway"],
+      "status": "sourced",
+      "sources": ["dgmbc-2024"]
+    },
+    {
+      "code": "777",
+      "ko": "행운을 빌어",
+      "en": "Good luck!",
+      "mechanism": "mixed",
+      "why": {
+        "en": "Triple seven, the lucky number.",
+        "ko": "행운의 숫자 7을 세 번."
+      },
+      "moods": ["luck", "cheer"],
+      "status": "sourced",
+      "sources": ["esquire-2025"]
+    },
+    {
+      "code": "0242",
+      "ko": "연인 사이",
+      "en": "We’re lovers.",
+      "mechanism": "sound",
+      "why": {
+        "en": "0-2 (yeong-i) sounds like yeonin, “lovers”, and 4-2 is sai, “between”.",
+        "ko": "0·2(영이)는 ‘연인’, 4·2는 ‘사이’."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["newspim-2013", "tvdaily-2013"],
+      "note": "Both articles quote a list that circulated in an online community."
+    },
+    {
+      "code": "0000",
+      "ko": "당신은 나의 영순위",
+      "en": "You are my number zero (my top priority).",
+      "mechanism": "mixed",
+      "why": {
+        "en": "In Korean, “rank zero” (영순위) means first in line. Four zeros say it loudly.",
+        "ko": "‘영순위’는 가장 먼저라는 뜻. 0을 네 번."
+      },
+      "moods": ["love"],
+      "status": "sourced",
+      "sources": ["newspim-2013", "tvdaily-2013"],
+      "note": "Both articles quote a list that circulated in an online community."
+    },
+    {
+      "code": "045",
+      "ko": "빵 사와",
+      "en": "Bring some bread on your way.",
+      "mechanism": "sound",
+      "why": {
+        "en": "Zero is nicknamed ppang (bread), 4 is sa and 5 is o: ppang sa-o, “buy bread and come”.",
+        "ko": "0은 ‘빵’, 4는 ‘사’, 5는 ‘오’. 빵 사오."
+      },
+      "moods": ["fun"],
+      "status": "sourced",
+      "sources": ["newspim-2013"],
+      "note": "Quoted from an online-community list; Kyeonggi Ilbo’s version of the same list writes it as 054."
+    },
+    {
+      "code": "100",
+      "ko": "돌아와",
+      "en": "Come back.",
+      "mechanism": "sound",
+      "why": {
+        "en": "100 is baek in Korean, which sounds like the English word “back”.",
+        "ko": "100은 ‘백’. 영어 back과 소리가 같아 ‘돌아와’."
+      },
+      "moods": ["miss", "come"],
+      "status": "sourced",
+      "sources": ["newspim-2013", "kyeonggi-2013"],
+      "note": "Quoted from an online-community list."
+    },
+    {
+      "code": "2848",
+      "ko": "이판사판",
+      "en": "All or nothing — we’re done.",
+      "mechanism": "sound",
+      "why": {
+        "en": "2-8-4-8 (i-pal-sa-pal) sounds like ipansapan, “all or nothing”.",
+        "ko": "2·8·4·8(이팔사팔)이 ‘이판사판’과 소리가 같다."
+      },
+      "moods": ["angry", "goodbye"],
+      "status": "sourced",
+      "sources": ["newspim-2013"],
+      "note": "Quoted from an online-community list."
+    },
+    {
+      "code": "7142",
+      "ko": "친한 사이",
+      "en": "We’re close.",
+      "mechanism": "sound",
+      "why": {
+        "en": "7-1 (chil-il) loosely sounds like chinhan, “close”, and 4-2 is sai, “between”.",
+        "ko": "7·1(칠일)은 ‘친한’, 4·2는 ‘사이’."
+      },
+      "moods": ["friends"],
+      "status": "sourced",
+      "sources": ["tvdaily-2013"],
+      "note": "Quoted from an online-community list."
+    },
+    {
+      "code": "11010",
+      "ko": "흥!",
+      "en": "Hmph!",
+      "mechanism": "shape",
+      "why": {
+        "en": "Tilt the display sideways and 11010 looks like the Hangul syllable 흥, “hmph”.",
+        "ko": "옆으로 눕혀 보면 ‘흥’ 자처럼 보인다."
+      },
+      "moods": ["angry"],
+      "status": "sourced",
+      "sources": ["topstar-2020"]
+    },
+    {
+      "code": "9090",
+      "ko": "가자 가자 (GO GO)",
+      "en": "Let’s go, go!",
+      "mechanism": "sound",
+      "why": {
+        "en": "9 is gu, which sounds like the English “go”: go-go.",
+        "ko": "9(구)는 영어 go와 소리가 비슷하다. go go, 가자."
+      },
+      "moods": ["fun", "come"],
+      "status": "sourced",
+      "sources": ["topstar-2020"]
+    },
+    {
+      "code": "505",
+      "ko": "SOS (급해요)",
+      "en": "SOS — urgent!",
+      "mechanism": "shape",
+      "why": {
+        "en": "5 looks like S and 0 like O.",
+        "ko": "5는 S, 0은 O처럼 생겼다."
+      },
+      "moods": ["urgent"],
+      "status": "sourced",
+      "sources": ["topstar-2020"]
+    },
+    {
+      "code": "0909",
+      "ko": "다 취소됐어",
+      "en": "Everything’s cancelled.",
+      "mechanism": "sound",
+      "why": {
+        "en": "0 (ppang) and 9 (gu) read ppang-gu, slang for a plan “blowing out” like a punctured tyre.",
+        "ko": "0(빵)·9(구)를 ‘빵구’로 읽어, 약속이 펑크 났다는 뜻."
+      },
+      "moods": ["busy", "goodbye"],
+      "status": "sourced",
+      "sources": ["kyeonggi-2013"],
+      "note": "Quoted from an online-community list."
+    },
+    {
+      "code": "100003",
+      "ko": "만세",
+      "en": "Hooray!",
+      "mechanism": "mixed",
+      "why": {
+        "en": "10000 is man (ten thousand) and 3 is se (native Korean “three”): manse, “hooray”.",
+        "ko": "10000은 ‘만’, 3은 ‘세’. 만세!"
+      },
+      "moods": ["cheer"],
+      "status": "sourced",
+      "sources": ["kyeonggi-2013"],
+      "note": "Quoted from an online-community list."
+    }
+  ]
+}
