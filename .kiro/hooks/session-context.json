@@ -1,0 +1,1 @@
+{"version": "v1", "hooks": [{"name": "session-context", "description": "Print session context on start", "trigger": "SessionStart", "action": {"type": "command", "command": "node scripts/hooks/session-context.mjs"}, "timeout": 10}]}

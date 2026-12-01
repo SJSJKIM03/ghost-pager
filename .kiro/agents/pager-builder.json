@@ -1,0 +1,78 @@
+{
+  "name": "pager-builder",
+  "description": "Implementation agent for spec tasks",
+  "prompt": "file://./prompts/pager-builder.md",
+  "tools": ["read", "write", "shell"],
+  "resources": ["file://.kiro/steering/**/*.md"],
+  "permissions": {
+    "rules": [
+      {
+        "type": "shell",
+        "allow": [
+          "npm *",
+          "npx vitest *",
+          "npx tsc *",
+          "npx playwright *",
+          "node *",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "ls *",
+          "cat *",
+          "head *",
+          "tail *",
+          "wc *",
+          "mkdir *"
+        ],
+        "deny": [
+          "sudo *",
+          "docker *",
+          "ssh *",
+          "scp *",
+          "curl *",
+          "wget *",
+          "git push*",
+          "git remote*",
+          "git config*",
+          "git reset --hard*",
+          "kiro-cli *",
+          "npm publish*"
+        ]
+      },
+      {
+        "type": "fs_write",
+        "allow": [
+          "app/**",
+          "server/**",
+          "shared/**",
+          "e2e/**",
+          "scripts/**",
+          "docs/**",
+          "package.json",
+          "package-lock.json",
+          "tsconfig*.json",
+          "vite.config.ts",
+          "vitest.config.ts",
+          "playwright.config.ts",
+          "Dockerfile",
+          ".dockerignore",
+          "README.md",
+          ".kiro/specs/ghost-pager/tasks.md",
+          ".kiro/settings/**",
+          ".kiro/hooks/**"
+        ],
+        "deny": [
+          "**/.env",
+          "**/.env.*",
+          "**/*.pem",
+          "**/*.key",
+          "server/data/**",
+          ".git/**",
+          "docs/KIRO_LOG.md",
+          ".kiro/steering/**",
+          ".kiro/agents/**"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "ghost-qa",
+  "description": "Exploratory QA through Playwright",
+  "prompt": "file://./prompts/ghost-qa.md",
+  "tools": ["read", "write", "@playwright"],
+  "includeMcpJson": true,
+  "permissions": {
+    "rules": [
+      {
+        "type": "mcp",
+        "allow": ["playwright/*"]
+      },
+      {
+        "type": "fs_write",
+        "allow": [
+          "docs/QA_REPORT.md",
+          "e2e/.artifacts/**"
+        ]
+      }
+    ]
+  }
+}

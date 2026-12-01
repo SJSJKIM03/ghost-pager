@@ -1,0 +1,30 @@
+{
+  "name": "lore-keeper",
+  "description": "Codebook auditor",
+  "prompt": "file://./prompts/lore-keeper.md",
+  "tools": ["read", "write", "web", "shell"],
+  "resources": [
+    "file://.kiro/steering/pager-lore.md",
+    "file://docs/LORE_SOURCES.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "type": "shell",
+        "allow": ["node scripts/validate-codebook.mjs*"]
+      },
+      {
+        "type": "web_fetch",
+        "allow": []
+      },
+      {
+        "type": "fs_write",
+        "allow": [
+          "shared/codebook/codebook.json",
+          "docs/LORE_AUDIT.md",
+          "docs/LORE_SOURCES.md"
+        ]
+      }
+    ]
+  }
+}
