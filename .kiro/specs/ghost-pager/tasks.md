@@ -311,11 +311,11 @@ Implementation covers 19 top-level tasks organized into two build phases: a serv
     - Files: `e2e/full-flow.test.ts`
     - _Requirements: 1.1, 2.7, 4.3, 5.4, 5.6, 6.1, 6.4, 6.5, 7.5, 8.12, 9.1, 9.2_
 
-- [ ] 18. Dockerfile and README
+- [x] 18. Dockerfile and README
   - [x] 18.1 Write `Dockerfile`: `FROM node:22-alpine`; non-root user; copy `dist/` and `package.json`; `npm ci --omit=dev`; `HEALTHCHECK CMD wget -qO- http://localhost:${PORT:-8080}/healthz`; `CMD ["node", "dist/server/main.js"]`; no native add-ons.
     - Files: `Dockerfile`, `.dockerignore`, `docker-compose.yml`
     - _Requirements: 8.9_
-  - [ ] 18.2 Write `README.md`: sections for local dev (`npm run dev`), build, start, test, Docker build/run, environment variable reference.
+  - [x] 18.2 Write `README.md`: sections for local dev (`npm run dev`), build, start, test, Docker build/run, environment variable reference.
     - Files: `README.md`
     - _Requirements: none_
 
