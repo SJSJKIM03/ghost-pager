@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import raw from '../shared/codebook/codebook.json' with { type: 'json' }
 import type { CodebookEntry } from '../shared/codebook/types.js'
 import { openDb, PagerStore } from './db.js'
-import { GHOST_LINE, Ghost, pickGhostReply, WELCOME_PAYLOAD } from './ghost.js'
+import { cryptoRandom, delayIn, GHOST_LINE, Ghost, pickGhostReply, WELCOME_PAYLOAD } from './ghost.js'
 import { Hub } from './hub.js'
 import { Limiter } from './rate-limits.js'
 
@@ -29,6 +29,24 @@ function setup(capacity = 10) {
   const flush = () => timers.splice(0).forEach((fn) => fn())
   return { store, hub, ghost, pager, clock, flush, timers }
 }
+
+describe('cryptoRandom (regression: crashed the server on the first hello)', () => {
+  it('returns floats in [0, 1) without throwing', () => {
+    for (let i = 0; i < 2000; i++) {
+      const r = cryptoRandom()
+      expect(r).toBeGreaterThanOrEqual(0)
+      expect(r).toBeLessThan(1)
+    }
+  })
+
+  it('delayIn with the real generator stays inside the configured range', () => {
+    for (let i = 0; i < 500; i++) {
+      const d = delayIn({ min: 2000, max: 3000 }, cryptoRandom)
+      expect(d).toBeGreaterThanOrEqual(2000)
+      expect(d).toBeLessThanOrEqual(3000)
+    }
+  })
+})
 
 describe('ghost line (requirements 5.6–5.8)', () => {
   it('welcomes a pager exactly once with 8282*1004 from the ghost line', () => {

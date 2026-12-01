@@ -314,3 +314,21 @@ service worker whose precache list is generated at build time by a small Vite pl
 - **Hand:** `consume()` now steps `retryAfterMs` forward with the exact refill formula it uses
   for admission until the retry is guaranteed; the shrunk counterexample is a regression unit
   test. Full suite: 16 files, 88 passed + 1 documented expected failure; typecheck clean.
+
+## 2026-12-01 21:05 — first real-browser QA (Hermès, Playwright library, system Chrome)
+
+- **Crash found:** the first WebSocket hello from a real browser killed the server:
+  `RangeError [ERR_OUT_OF_RANGE]` from `randomInt(0, 2 ** 48)` in `server/ghost.ts` — the range
+  must be *below* 2^48. My bug (Hand code), invisible to the 33 server tests because they inject a
+  deterministic `random`. Fixed (`randomInt(2^48 − 1)`), regression tests call the real
+  generator, and the WebSocket message handler is now wrapped so a handler exception closes
+  that one socket with 1011 instead of taking the process down.
+- **Build fix (Kiro scaffold, run 008):** `npm run build` bundled every dependency into one ESM
+  file, which crashed at start (`Dynamic require of "node:path" is not supported` inside
+  `@fastify/static`). Now `--packages=external --target=node22`; the image installs
+  production dependencies.
+- After the fixes the scripted judge flow passes in Chrome: number issued → ghost welcome
+  `8282*1004` from 012-1997-1031 → second pager (`/?slot=2`, different number) → send 8282 →
+  received live with LCD, aria-live announcement and decoder chips → entry sheet → compose by
+  feeling. Console errors: 0.
+

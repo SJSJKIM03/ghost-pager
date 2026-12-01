@@ -18,8 +18,11 @@ export const WELCOME_PAYLOAD = '8282*1004'
 
 export type Random = () => number
 
+/** randomInt's range (max - min) must stay below 2^48. */
+const RANDOM_RANGE = 2 ** 48 - 1
+
 /** Uniform float in [0, 1) from the OS CSPRNG. */
-export const cryptoRandom: Random = () => randomInt(0, 2 ** 48) / 2 ** 48
+export const cryptoRandom: Random = () => randomInt(RANDOM_RANGE) / RANDOM_RANGE
 
 export function delayIn(range: Range, random: Random): number {
   return range.min + Math.floor(random() * (range.max - range.min + 1))

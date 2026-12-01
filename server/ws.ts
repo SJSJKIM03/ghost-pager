@@ -17,6 +17,7 @@ export const CLOSE = {
   helloTimeout: 4002,
   tooLarge: 4003,
   destroyed: 4004,
+  internal: 1011,
 } as const
 
 export interface WsDeps {
@@ -52,7 +53,7 @@ export function registerWs(app: FastifyInstance, d: WsDeps): void {
       if (!pager) fail(CLOSE.helloTimeout, 'hello timeout')
     }, d.config.helloTimeoutMs)
 
-    socket.on('message', (data: unknown, isBinary: boolean) => {
+    const onMessage = (data: unknown, isBinary: boolean) => {
       if (isBinary || byteLength(data) > WS_MAX_MESSAGE_BYTES) {
         fail(CLOSE.tooLarge, 'message too large')
         return
@@ -88,6 +89,16 @@ export function registerWs(app: FastifyInstance, d: WsDeps): void {
           /* closing */
         }
       }, d.config.pingIntervalMs)
+    }
+
+    // A bug in one connection's handler must never take the whole process down.
+    socket.on('message', (data: unknown, isBinary: boolean) => {
+      try {
+        onMessage(data, isBinary)
+      } catch (err) {
+        app.log.error({ msg: (err as Error).message }, 'ws handler error')
+        fail(CLOSE.internal, 'internal error')
+      }
     })
 
     socket.on('close', () => {
