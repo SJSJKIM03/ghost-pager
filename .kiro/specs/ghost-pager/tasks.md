@@ -6,127 +6,127 @@ Implementation covers 19 top-level tasks organized into two build phases: a serv
 
 ## Tasks
 
-- [ ] 1. Project Scaffolding
-  - [ ] 1.1 Create `package.json` with `"type": "module"`, all runtime/dev dependencies, and npm scripts: `dev`, `build`, `start`, `typecheck`, `test`, `test:e2e`.
+- [x] 1. Project Scaffolding
+  - [x] 1.1 Create `package.json` with `"type": "module"`, all runtime/dev dependencies, and npm scripts: `dev`, `build`, `start`, `typecheck`, `test`, `test:e2e`.
     - Files: `package.json`
     - _Requirements: none_
-  - [ ] 1.2 Add `tsconfig.json` (strict, ESNext, paths for `shared/`), `tsconfig.app.json`, `tsconfig.server.json`, `tsconfig.node.json`.
+  - [x] 1.2 Add `tsconfig.json` (strict, ESNext, paths for `shared/`), `tsconfig.app.json`, `tsconfig.server.json`, `tsconfig.node.json`.
     - Files: `tsconfig*.json`
     - _Requirements: none_
-  - [ ] 1.3 Add `vite.config.ts` with dev proxy for `/api` and `/ws` to Fastify, and esbuild server bundle config.
+  - [x] 1.3 Add `vite.config.ts` with dev proxy for `/api` and `/ws` to Fastify, and esbuild server bundle config.
     - Files: `vite.config.ts`
     - _Requirements: none_
-  - [ ] 1.4 Add `vitest.config.ts` targeting `**/*.test.ts` and `**/*.property.test.ts`; configure fast-check seed logging.
+  - [x] 1.4 Add `vitest.config.ts` targeting `**/*.test.ts` and `**/*.property.test.ts`; configure fast-check seed logging.
     - Files: `vitest.config.ts`
     - _Requirements: none_
-  - [ ] 1.5 Create directory skeleton: `app/`, `server/`, `shared/codec/`, `shared/validation/`, `shared/codebook/`, `shared/rate-limit/`, `e2e/`, `scripts/`.
+  - [x] 1.5 Create directory skeleton: `app/`, `server/`, `shared/codec/`, `shared/validation/`, `shared/codebook/`, `shared/rate-limit/`, `e2e/`, `scripts/`.
     - Files: directory structure
     - _Requirements: none_
 
-- [ ] 2. Shared Codec — Pager Number
-  - [ ] 2.1 Implement `parsePagerNumber`, `formatPagerNumber`, `isReserved`, `generateRandomSuffix` in `shared/codec/pager-number.ts`.
+- [x] 2. Shared Codec — Pager Number
+  - [x] 2.1 Implement `parsePagerNumber`, `formatPagerNumber`, `isReserved`, `generateRandomSuffix` in `shared/codec/pager-number.ts`.
     - Files: `shared/codec/pager-number.ts`
     - _Requirements: 1.1, 1.2, 1.3, 1.7_
-  - [ ] 2.2 Write unit tests in `shared/codec/pager-number.test.ts`: valid/invalid inputs, ghost line, all-same-digit cases.
+  - [x] 2.2 Write unit tests in `shared/codec/pager-number.test.ts`: valid/invalid inputs, ghost line, all-same-digit cases.
     - Files: `shared/codec/pager-number.test.ts`
     - _Requirements: 1.1, 1.2, 1.3, 1.7_
-  - [ ] 2.3 Write property test for Property 1: Pager-number round-trip.
+  - [x] 2.3 Write property test for Property 1: Pager-number round-trip.
     - **Property 1: Pager-number round-trip**
     - **Validates: Requirements 1.1, 1.3**
     - Files: `shared/codec/pager-number.property.test.ts`
     - _Requirements: 1.1, 1.3_
-  - [ ] 2.4 Write property test for Property 2: Parse rejects all non-matching inputs.
+  - [x] 2.4 Write property test for Property 2: Parse rejects all non-matching inputs.
     - **Property 2: Parse rejects all non-matching inputs**
     - **Validates: Requirements 1.1, 8.6**
     - Files: `shared/codec/pager-number.property.test.ts`
     - _Requirements: 1.1, 8.6_
-  - [ ] 2.5 Write property test for Property 3: Reserved numbers never escape the reserve check.
+  - [x] 2.5 Write property test for Property 3: Reserved numbers never escape the reserve check.
     - **Property 3: Reserved numbers never escape the reserve check**
     - **Validates: Requirements 1.7**
     - Files: `shared/codec/pager-number.property.test.ts`
     - _Requirements: 1.7_
-  - [ ] 2.6 Write property test for Property 4: `generateRandomSuffix` never produces a reserved suffix.
+  - [x] 2.6 Write property test for Property 4: `generateRandomSuffix` never produces a reserved suffix.
     - **Property 4: `generateRandomSuffix` never produces a reserved suffix**
     - **Validates: Requirements 1.4, 1.7**
     - Files: `shared/codec/pager-number.property.test.ts`
     - _Requirements: 1.4, 1.7_
 
-- [ ] 3. Shared Codec — Message Validation
-  - [ ] 3.1 Implement `validateMessage` and `normalizeMessage` in `shared/codec/message.ts`.
+- [x] 3. Shared Codec — Message Validation
+  - [x] 3.1 Implement `validateMessage` and `normalizeMessage` in `shared/codec/message.ts`.
     - Files: `shared/codec/message.ts`
     - _Requirements: 2.1, 2.2, 8.5_
-  - [ ] 3.2 Write unit tests in `shared/codec/message.test.ts`.
+  - [x] 3.2 Write unit tests in `shared/codec/message.test.ts`.
     - Files: `shared/codec/message.test.ts`
     - _Requirements: 2.1, 2.2_
-  - [ ] 3.3 Write property test for Property 5: `validateMessage` accepts exactly the valid charset and length.
+  - [x] 3.3 Write property test for Property 5: `validateMessage` accepts exactly the valid charset and length.
     - **Property 5: `validateMessage` accepts exactly the valid charset and length**
     - **Validates: Requirements 2.1, 8.5**
     - Files: `shared/codec/message.property.test.ts`
     - _Requirements: 2.1, 8.5_
-  - [ ] 3.4 Write property test for Property 6: `normalizeMessage` is idempotent.
+  - [x] 3.4 Write property test for Property 6: `normalizeMessage` is idempotent.
     - **Property 6: `normalizeMessage` is idempotent**
     - **Validates: Requirements 2.1**
     - Files: `shared/codec/message.property.test.ts`
     - _Requirements: 2.1_
-  - [ ] 3.5 Re-export validation helpers from `shared/validation/index.ts`.
+  - [x] 3.5 Re-export validation helpers from `shared/validation/index.ts`.
     - Files: `shared/validation/index.ts`
     - _Requirements: 2.1, 8.5, 8.6_
 
-- [ ] 4. Shared Codebook — Types, Validator, Decoder
-  - [ ] 4.1 Define TypeScript types in `shared/codebook/types.ts` mirroring `codebook.json` schema.
+- [x] 4. Shared Codebook — Types, Validator, Decoder
+  - [x] 4.1 Define TypeScript types in `shared/codebook/types.ts` mirroring `codebook.json` schema.
     - Files: `shared/codebook/types.ts`
     - _Requirements: 4.6, 4.7_
-  - [ ] 4.2 Implement `validateCodebook` in `shared/codebook/validate-codebook.ts`.
+  - [x] 4.2 Implement `validateCodebook` in `shared/codebook/validate-codebook.ts`.
     - Files: `shared/codebook/validate-codebook.ts`
     - _Requirements: 4.8_
-  - [ ] 4.3 Write unit tests in `shared/codebook/validate-codebook.test.ts`: valid codebook passes; schema violations throw.
+  - [x] 4.3 Write unit tests in `shared/codebook/validate-codebook.test.ts`: valid codebook passes; schema violations throw.
     - Files: `shared/codebook/validate-codebook.test.ts`
     - _Requirements: 4.8_
-  - [ ] 4.4 Write property test for Property 14: `validateCodebook` throws on duplicate codes.
+  - [x] 4.4 Write property test for Property 14: `validateCodebook` throws on duplicate codes.
     - **Property 14: `validateCodebook` throws on duplicate codes**
     - **Validates: Requirements 4.8**
     - Files: `shared/codebook/validate-codebook.property.test.ts`
     - _Requirements: 4.8_
-  - [ ] 4.5 Write property test for Property 15: `validateCodebook` throws on unresolved source id.
+  - [x] 4.5 Write property test for Property 15: `validateCodebook` throws on unresolved source id.
     - **Property 15: `validateCodebook` throws on unresolved source id**
     - **Validates: Requirements 4.8**
     - Files: `shared/codebook/validate-codebook.property.test.ts`
     - _Requirements: 4.8_
-  - [ ] 4.6 Implement `decodeMessage` (two-pass: split on separators, then greedy longest-match scan) in `shared/codebook/decoder.ts`.
+  - [x] 4.6 Implement `decodeMessage` (two-pass: split on separators, then greedy longest-match scan) in `shared/codebook/decoder.ts`.
     - Files: `shared/codebook/decoder.ts`
     - _Requirements: 4.1, 4.2, 4.10, 4.11, 4.12_
-  - [ ] 4.7 Write unit tests in `shared/codebook/decoder.test.ts`: fixture payloads `"8282"`, `"8282*1004"`, `"99999"` (no match), and a longest-match case.
+  - [x] 4.7 Write unit tests in `shared/codebook/decoder.test.ts`: fixture payloads `"8282"`, `"8282*1004"`, `"99999"` (no match), and a longest-match case.
     - Files: `shared/codebook/decoder.test.ts`
     - _Requirements: 4.1, 4.2_
-  - [ ] 4.8 Write property test for Property 10: Decoder soundness — match code equals payload substring.
+  - [x] 4.8 Write property test for Property 10: Decoder soundness — match code equals payload substring.
     - **Property 10: Decoder soundness — match code equals payload substring**
     - **Validates: Requirements 4.10**
     - Files: `shared/codebook/decoder.property.test.ts`
     - _Requirements: 4.10_
-  - [ ] 4.9 Write property test for Property 11: Decoder completeness — codes joined by `*` decode to exactly those codes.
+  - [x] 4.9 Write property test for Property 11: Decoder completeness — codes joined by `*` decode to exactly those codes.
     - **Property 11: Decoder completeness — codes joined by `*` decode to exactly those codes**
     - **Validates: Requirements 4.11**
     - Files: `shared/codebook/decoder.property.test.ts`
     - _Requirements: 4.11_
-  - [ ] 4.10 Write property test for Property 12: Decoder non-overlap — no two matches share a character position.
+  - [x] 4.10 Write property test for Property 12: Decoder non-overlap — no two matches share a character position.
     - **Property 12: Decoder non-overlap — no two matches share a character position**
     - **Validates: Requirements 4.12**
     - Files: `shared/codebook/decoder.property.test.ts`
     - _Requirements: 4.12_
 
-- [ ] 5. Shared Rate-Limit — Token Bucket
-  - [ ] 5.1 Implement `createBucket` and `consume` in `shared/rate-limit/token-bucket.ts`.
+- [x] 5. Shared Rate-Limit — Token Bucket
+  - [x] 5.1 Implement `createBucket` and `consume` in `shared/rate-limit/token-bucket.ts`.
     - Files: `shared/rate-limit/token-bucket.ts`
     - _Requirements: 2.11, 2.12, 5.8, 8.7_
-  - [ ] 5.2 Write unit tests in `shared/rate-limit/token-bucket.test.ts`: full bucket allows C calls; (C+1)-th denied; refill after window allows again.
+  - [x] 5.2 Write unit tests in `shared/rate-limit/token-bucket.test.ts`: full bucket allows C calls; (C+1)-th denied; refill after window allows again.
     - Files: `shared/rate-limit/token-bucket.test.ts`
     - _Requirements: 2.11, 2.12_
-  - [ ] 5.3 Write property test for Property 7: Token-bucket rate invariants (all four sub-properties).
+  - [x] 5.3 Write property test for Property 7: Token-bucket rate invariants (all four sub-properties).
     - **Property 7: Token-bucket rate invariants**
     - **Validates: Requirements 2.11, 2.12, 8.7**
     - Files: `shared/rate-limit/token-bucket.property.test.ts`
     - _Requirements: 2.11, 2.12, 8.7_
-  - [ ] 5.4 Write property test for Property 13: Ghost rate-limit bucket never allows more than 10 events per hour.
+  - [x] 5.4 Write property test for Property 13: Ghost rate-limit bucket never allows more than 10 events per hour.
     - **Property 13: Ghost rate-limit bucket never allows more than 10 events per hour**
     - **Validates: Requirements 5.8, 8.7**
     - Files: `shared/rate-limit/token-bucket.property.test.ts`
