@@ -418,3 +418,90 @@ Record: [docs/kiro-runs/015-lore-audit-rerun.md](kiro-runs/015-lore-audit-rerun.
   38/38 entries confirmed, and **0 mismatches** with Kiro's table across every entry × source
   pair. This time the agent's claims hold.
 
+## 2026-12-01 21:21 — E2E, task 17 (Hermès by hand, not Kiro)
+
+Commit `5cff454`. `e2e/full-flow.test.ts` with Playwright, against the production build, on desktop and on
+a mobile viewport (Pixel 7):
+
+- the judge flow: number → ghost welcome → second pager → 8282 → decode;
+- paging an unknown number;
+- the keypad from the keyboard;
+- destroying a pager;
+- the PWA offline shell.
+
+- **Bug found by E2E (Hand fix):** offline navigations looked up `/index.html` in the cache. The
+  precache stores the shell as `/`, so a reload while offline failed (`net::ERR_FAILED`). Fixed in
+  `app/sw.js`; 10/10.
+
+## 2026-12-01 21:25 — run 016 · README, task 18.2 · `--model qwen3-coder-next --trust-tools=read,write` · 0.06 credits
+
+Record: [docs/kiro-runs/016-readme.md](kiro-runs/016-readme.md). Commit `32a4c30`.
+
+- **Kiro:** wrote `README.md` from a list of verified facts given in the prompt, in 2 tool calls.
+- **Hand:**
+  - Rewrote the "Built with Kiro" paragraph so it matches the real split of work: what Kiro
+    produced and what was written or fixed by hand, as recorded in this log.
+  - Wrote `docs/KIRO_USAGE.md` and `docs/ARCHITECTURE.md`. Every number in them was re-checked
+    against the code and the run records.
+  - Re-shot the screenshots.
+  - Switched LCD words to the 14-segment font. In the 7-segment font, "SENT" did not read as
+    letters.
+
+## 2026-12-01 21:35 — vanity number, two client tests, task checkboxes (Hand)
+
+Commit `76066da`.
+
+- Added an optional "Pick your own number" field on the power panel. This covers requirements
+  1.5–1.7 on the client; the server already supported them. A taken number (409) or a malformed
+  one (400) gets a clear message, with a new E2E test.
+- Added `app/audio.test.ts` (task 12.7). The beep is a pure schedule: three tones at ≈2.8 kHz,
+  ≈90 ms each, never overlapping.
+- Added `app/keypad.property.test.ts`, a fast-check property: any key sequence yields a valid
+  payload (0–9, `*`, `#`, at most 20) or an empty message.
+- Ticked tasks 6–16 and 19 in `tasks.md`, the ones implemented by hand. A note there lists the file
+  names that differ from the task text.
+
+## 2026-12-01 21:55 — public deployment (Hand)
+
+- **Reverse proxy:** `pager.seokju.kim` was added by hand on the server's Nginx Proxy Manager. It
+  uses WebSocket upgrade headers, a Cloudflare-only allow list and the existing wildcard
+  certificate.
+- **Checked from outside, through Cloudflare:**
+  - `/` returns 200, an unknown path 404, and http redirects to https (301). Direct-to-origin
+    requests get 403.
+  - In a real browser over wss, a number arrives in 0.9 s and the ghost welcome after 2.3 s. A
+    page from the second pager arrives in 73 ms.
+
+## 2026-12-01 22:08 — returning user after a reload (Hand)
+
+Commit `f77172e`, found by the public smoke test.
+
+- **Problem:** after a reload, the pager is off again. That is correct: requirement 5.4 forbids a
+  socket or audio before POWER, and POWER reconnects with the stored token (5.12). But the panel
+  still said "get your own pager number" and still showed the vanity picker, which is ignored when
+  a token exists.
+- **Fix:** the panel now names the number that comes back and hides the picker.
+- **Test:** a new E2E test checks reload → same number → inbox restored.
+
+## 2026-12-01 22:11 — no console errors on the live site (Hand)
+
+Commit `68f657d`, found by the public smoke test.
+
+- **Problem:** Cloudflare injected its Web Analytics beacon and a JS-detection inline script into
+  the HTML. Our CSP (`script-src 'self'`) blocked both, as intended (no third-party trackers), but
+  every page load logged 2 console errors.
+- **Fix:** HTML responses are now sent with `Cache-Control: no-cache, no-transform`, which Cloudflare
+  documents as turning both injections off. Hashed assets stay `immutable`.
+- **Result:** 0 injected scripts and 0 console errors on the live site. An E2E test covers the
+  headers. Totals: 16/16 E2E (8 tests × desktop/mobile); vitest 97 passed plus 1 documented
+  expected failure.
+
+## Demo video (Hand, not Kiro)
+
+- **Footage:** the real app (local production build), recorded with Playwright `recordVideo` at
+  1080p.
+- **Slides:** HTML, rendered with Playwright.
+- **Narration:** Kokoro-82M through `kokoro-onnx` (Apache-2.0), with the voice `af_heart`.
+- **Beeps:** synthesized square waves.
+- **Assembly:** ffmpeg, with burned-in captions.
+- No Kiro credits were used for the video.

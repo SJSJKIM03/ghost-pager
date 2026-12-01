@@ -17,7 +17,8 @@ drawings, not a real brand's device.
 |---|---|---|
 | App footage | recorded from the running app with Playwright (`recordVideo`) | MIT (this repository) |
 | Narration | generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) | model and voices: Apache-2.0; kokoro-onnx: MIT |
-| Beeps and ambience | synthesized with ffmpeg (`sine`, `anoisesrc`) | MIT (this repository) |
-| Caption font | Noto Sans / Noto Sans CJK KR | SIL Open Font License 1.1 |
+| Beeps | synthesized in Python (NumPy square waves, same three-chirp schedule as the app); no music, no ambience | MIT (this repository) |
+| Slides | HTML/CSS made for this project, rendered with Playwright; app icon and DSEG fonts as above | MIT (this repository); DSEG: OFL 1.1 |
+| Caption and slide fonts | DejaVu Sans / DejaVu Sans Mono; Noto Sans CJK KR for Korean | DejaVu: Bitstream Vera license (permissive); Noto: SIL Open Font License 1.1 |
 
 No music, stock footage or third-party images are used.
